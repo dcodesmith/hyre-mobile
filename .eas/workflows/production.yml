@@ -21,7 +21,7 @@ jobs:
       - name: Check production API health
         run: |
           node --input-type=module <<'NODE'
-          const apiOrigin = "https://hyre-worker-nestjs-production.fly.dev";
+          const apiOrigin = "https://api.tripdly.com";
           const request = (path) =>
             fetch(new URL(path, apiOrigin), {
               headers: { "x-request-id": `mobile-release-${Date.now()}` },

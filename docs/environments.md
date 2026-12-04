@@ -8,7 +8,7 @@ never be built with the development API URL.
 | --- | --- | --- |
 | `development` | Developer-triggered internal dev client | Local or EAS development variables |
 | `preview` | Every push to `main`; TestFlight and Play internal | `hyre-worker-nestjs.fly.dev` |
-| `production` | Manual EAS workflow; TestFlight and Play internal | `hyre-worker-nestjs-production.fly.dev` |
+| `production` | Manual EAS workflow; TestFlight and Play internal | `api.tripdly.com` |
 
 There are no automatic native builds for pull requests. Native builds are slow
 and costly, while CI still validates every PR.
