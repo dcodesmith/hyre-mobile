@@ -2,7 +2,7 @@ import { CompactSearchBar, SearchSheet } from "@/components/booking-search";
 import { SearchTabBar } from "@/components/custom-tab-bar";
 import { PromotionalPriceRow, PromotionBadge } from "@/components/promotion";
 import { CarCardRatingBadge } from "@/components/reviews";
-import { SearchFilters } from "@/components/search-filters";
+import { SearchFilters, SearchSortControl } from "@/components/search-filters";
 import { TabBarVisibilityProvider, useTabBarVisibility } from "@/context/tab-bar-visibility-context";
 import { useCarSearch } from "@/hooks/use-car-search";
 import { useSearchJourneyRoute } from "@/hooks/use-search-journey-route";
@@ -11,9 +11,12 @@ import { hasActivePromotion } from "@/lib/promotion-utils";
 import {
   buildResultsHeading,
   countActiveSearchFilters,
+  DEFAULT_SEARCH_SORT,
   parseSearchFilters,
+  parseSearchSort,
   routeParamsToSearchParams,
   searchFiltersToParams,
+  searchSortLabels,
 } from "@/lib/search-filters";
 import { parseSearchId } from "@/lib/search-id";
 import { Image } from "expo-image";
@@ -178,6 +181,7 @@ function SearchScreen() {
     minCapacity?: string;
     fuelIncluded?: string;
     dealsOnly?: string;
+    sort?: string;
     q?: string;
   }>();
 
@@ -220,14 +224,16 @@ function SearchScreen() {
   );
 
   const activeFilterCount = countActiveSearchFilters(appliedFilters);
+  const activeSort = parseSearchSort(params.sort);
 
   const searchPayload = useMemo<CarSearchParams>(
     () => ({
       ...baseParams,
       ...searchFiltersToParams(appliedFilters),
+      ...(activeSort !== DEFAULT_SEARCH_SORT ? { sort: activeSort } : {}),
       page: 1,
     }),
-    [baseParams, appliedFilters],
+    [baseParams, appliedFilters, activeSort],
   );
 
   const { data, isLoading, error, refetch, isRefetching, isFetchedAfterMount } =
@@ -322,16 +328,26 @@ function SearchScreen() {
           {isLoading ? (
             <View className="h-6 flex-1 rounded bg-gray-200/80 animate-pulse" />
           ) : (
-            <Text className="flex-1 text-sm font-semibold text-gray-900">
-              {vehicleLabel}
-            </Text>
+            <View className="flex-1">
+              <Text className="text-sm font-semibold text-gray-900">
+                {vehicleLabel}
+              </Text>
+              {activeSort !== DEFAULT_SEARCH_SORT ? (
+                <Text className="mt-0.5 text-xs text-gray-500">
+                  Sorted by: {searchSortLabels[activeSort]}
+                </Text>
+              ) : null}
+            </View>
           )}
-          <SearchFilters
-            facets={facets}
-            baseParams={baseParams}
-            bookingType={baseParams.bookingType}
-            activeFilterCount={activeFilterCount}
-          />
+          <View className="flex-row items-center gap-2">
+            <SearchSortControl sort={activeSort} />
+            <SearchFilters
+              facets={facets}
+              baseParams={baseParams}
+              bookingType={baseParams.bookingType}
+              activeFilterCount={activeFilterCount}
+            />
+          </View>
         </View>
         {resultsBody}
       </>
