@@ -326,9 +326,12 @@ function SearchScreen() {
       <>
         <View className="mb-4 w-full flex-row items-center justify-between gap-4">
           {isLoading ? (
-            <View className="h-6 flex-1 rounded bg-gray-200/80 animate-pulse" />
+            <View
+              key="heading-skeleton"
+              className="h-6 flex-1 rounded bg-gray-200/80 animate-pulse"
+            />
           ) : (
-            <View className="flex-1">
+            <View key="heading-summary" className="flex-1">
               <Text className="text-sm font-semibold text-gray-900">
                 {vehicleLabel}
               </Text>
