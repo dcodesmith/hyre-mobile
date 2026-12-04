@@ -31,8 +31,8 @@
       },
       "env": {
         "EXPO_PUBLIC_APP_ENV": "production",
-        "EXPO_PUBLIC_API_BASE_URL": "https://hyre-worker-nestjs-production.fly.dev",
-        "EXPO_PUBLIC_TRUSTED_ORIGIN": "https://hyre-worker-nestjs-production.fly.dev"
+        "EXPO_PUBLIC_API_BASE_URL": "https://api.tripdly.com",
+        "EXPO_PUBLIC_TRUSTED_ORIGIN": "https://api.tripdly.com"
       }
     }
   },
