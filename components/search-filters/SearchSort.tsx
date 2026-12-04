@@ -10,10 +10,24 @@ import { cn } from "@/lib/utils";
 import * as DialogPrimitive from "@rn-primitives/dialog";
 import { useRouter } from "expo-router";
 import { ArrowUpDown, X } from "lucide-react-native";
-import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useRef, useState } from "react";
+import { Pressable, type PressableProps, Text, View } from "react-native";
 import { SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+interface WebRadioKeyEvent {
+  readonly key: string;
+  readonly preventDefault: () => void;
+}
+
+type WebRadioPressableProps = PressableProps & {
+  tabIndex?: number;
+  onKeyDown?: (event: WebRadioKeyEvent) => void;
+};
+
+interface FocusableNode {
+  focus?: () => void;
+}
 
 interface SearchSortProps {
   readonly sort: SearchSort;
@@ -23,12 +37,12 @@ export function SearchSortControl({ sort }: SearchSortProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
+  const optionRefs = useRef<(FocusableNode | null)[]>([]);
 
   const isCustomSort = sort !== DEFAULT_SEARCH_SORT;
   const activeLabel = searchSortLabels[sort];
 
-  const handleSelect = (nextSort: SearchSort) => {
-    setOpen(false);
+  const applySort = (nextSort: SearchSort) => {
     if (nextSort === sort) {
       return;
     }
@@ -36,6 +50,41 @@ export function SearchSortControl({ sort }: SearchSortProps) {
     router.setParams({
       sort: nextSort === DEFAULT_SEARCH_SORT ? undefined : nextSort,
     });
+  };
+
+  const handleSelect = (nextSort: SearchSort) => {
+    setOpen(false);
+    applySort(nextSort);
+  };
+
+  const handleOptionKeyDown = (
+    index: number,
+    option: SearchSort,
+    event: WebRadioKeyEvent,
+  ) => {
+    if (event.key === " " || event.key === "Spacebar") {
+      event.preventDefault();
+      handleSelect(option);
+      return;
+    }
+
+    const step =
+      event.key === "ArrowDown" || event.key === "ArrowRight"
+        ? 1
+        : event.key === "ArrowUp" || event.key === "ArrowLeft"
+          ? -1
+          : 0;
+
+    if (step === 0) {
+      return;
+    }
+
+    event.preventDefault();
+    const nextIndex =
+      (index + step + SEARCH_SORT_OPTIONS.length) % SEARCH_SORT_OPTIONS.length;
+    const nextOption = SEARCH_SORT_OPTIONS[nextIndex];
+    optionRefs.current[nextIndex]?.focus?.();
+    applySort(nextOption);
   };
 
   return (
@@ -78,25 +127,46 @@ export function SearchSortControl({ sort }: SearchSortProps) {
               </View>
 
               <View className="flex-row items-center justify-between border-b border-gray-200 px-6 py-4">
-                <Text className="text-lg font-semibold text-gray-900">
+                <DialogPrimitive.Title className="text-lg font-semibold text-gray-900">
                   Sort by
-                </Text>
-                <DialogPrimitive.Close hitSlop={12} className="p-1">
+                </DialogPrimitive.Title>
+                <DialogPrimitive.Close
+                  hitSlop={12}
+                  accessibilityLabel="Close sort options"
+                  className="p-1"
+                >
                   <X size={20} strokeWidth={2} color="#525252" />
                 </DialogPrimitive.Close>
               </View>
 
-              <View className="px-6 py-2">
+              <View
+                accessibilityRole="radiogroup"
+                accessibilityLabel="Sort by"
+                className="px-6 py-2"
+              >
                 {SEARCH_SORT_OPTIONS.map((option, index) => {
                   const selected = option === sort;
                   const isLast = index === SEARCH_SORT_OPTIONS.length - 1;
+                  const webRadioProps: Partial<WebRadioPressableProps> =
+                    isExpoWeb
+                      ? {
+                          tabIndex: selected ? 0 : -1,
+                          onKeyDown: (event) =>
+                            handleOptionKeyDown(index, option, event),
+                        }
+                      : {};
 
                   return (
                     <Pressable
                       key={option}
+                      ref={(node) => {
+                        optionRefs.current[index] =
+                          node as unknown as FocusableNode | null;
+                      }}
                       onPress={() => handleSelect(option)}
                       accessibilityRole="radio"
-                      accessibilityState={{ selected }}
+                      accessibilityState={{ checked: selected }}
+                      {...webRadioProps}
                       className={cn(
                         "flex-row items-center justify-between py-4 active:opacity-70",
                         !isLast && "border-b border-gray-200",
