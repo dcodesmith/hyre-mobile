@@ -16,6 +16,7 @@ const SCALAR_KEYS = [
   "minPrice",
   "maxPrice",
   "minCapacity",
+  "sort",
   "page",
   "limit",
 ] as const;

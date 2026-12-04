@@ -14,9 +14,25 @@ export const SERVICE_TIERS = [
   "LUXURY",
   "ULTRA_LUXURY",
 ] as const;
+export const SEARCH_SORT_OPTIONS = [
+  "RECOMMENDED",
+  "PRICE_ASC",
+  "PRICE_DESC",
+  "NEWEST",
+] as const;
 
 export type VehicleType = (typeof VEHICLE_TYPES)[number];
 export type ServiceTier = (typeof SERVICE_TIERS)[number];
+export type SearchSort = (typeof SEARCH_SORT_OPTIONS)[number];
+
+export const DEFAULT_SEARCH_SORT: SearchSort = "RECOMMENDED";
+
+export const searchSortLabels: Record<SearchSort, string> = {
+  RECOMMENDED: "Recommended",
+  PRICE_ASC: "Price: Low to high",
+  PRICE_DESC: "Price: High to low",
+  NEWEST: "Newest models",
+};
 
 export const vehicleTypeLabels: Record<VehicleType, string> = {
   SEDAN: "Sedan",
@@ -55,6 +71,20 @@ export function isServiceTier(value: string): value is ServiceTier {
 
 export function isVehicleType(value: string): value is VehicleType {
   return (VEHICLE_TYPES as readonly string[]).includes(value);
+}
+
+export function isSearchSort(value: string): value is SearchSort {
+  return (SEARCH_SORT_OPTIONS as readonly string[]).includes(value);
+}
+
+export function parseSearchSort(
+  value: string | string[] | null | undefined,
+): SearchSort {
+  const raw = Array.isArray(value) ? value[0] : value;
+  const normalized = raw?.trim().toUpperCase();
+  return normalized && isSearchSort(normalized)
+    ? normalized
+    : DEFAULT_SEARCH_SORT;
 }
 
 const VEHICLE_TYPE_NOUNS: Readonly<

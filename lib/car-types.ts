@@ -129,6 +129,8 @@ export interface CarSearchParams {
   minCapacity?: number;
   fuelIncluded?: boolean;
   dealsOnly?: boolean;
+  /** Result ordering ("RECOMMENDED" | "PRICE_ASC" | "PRICE_DESC" | "NEWEST"). */
+  sort?: string;
   /** Return only pagination.total (no cars/facets). */
   countOnly?: boolean;
   page?: number;
