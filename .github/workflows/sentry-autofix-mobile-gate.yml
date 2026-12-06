@@ -1,0 +1,84 @@
+name: Sentry Autofix Mobile Gate
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, closed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  mobile-review-notice:
+    name: Enforce human-only merge notice & test check
+    if: github.event.action != 'closed' && startsWith(github.head_ref, 'fix/sentry-')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Inspect diff & test coverage
+        id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          CHANGED_FILES="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          FILE_COUNT="$(printf '%s\n' "$CHANGED_FILES" | grep -c . || true)"
+          HAS_TEST="false"
+          if printf '%s\n' "$CHANGED_FILES" | grep -Eq '\.(test|spec)\.(ts|tsx|js|jsx|mjs)$'; then
+            HAS_TEST="true"
+          fi
+          echo "file_count=$FILE_COUNT" >> "$GITHUB_OUTPUT"
+          echo "has_test=$HAS_TEST" >> "$GITHUB_OUTPUT"
+
+      - name: Post human-merge notice (auto-merge intentionally disabled on mobile)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          FILE_COUNT: ${{ steps.diff.outputs.file_count }}
+          HAS_TEST: ${{ steps.diff.outputs.has_test }}
+        run: |
+          BODY="$(cat <<EOF
+<!-- sentry-autofix-mobile -->
+### Sentry Autofix Mobile Gate: Human Review & Merge Required
+- **Why no auto-merge:** Merging to \`main\` triggers full native EAS Android + iOS builds and Google Play / TestFlight submissions (\`.eas/workflows/preview.yml\`).
+- **Changed files:** $FILE_COUNT
+- **Regression test included:** \`$HAS_TEST\`
+EOF
+)"
+          EXISTING_COMMENT_ID="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --jq '[.[] | select(.body | contains("<!-- sentry-autofix-mobile -->"))] | first | .id // empty')"
+          if [ -n "$EXISTING_COMMENT_ID" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$EXISTING_COMMENT_ID" -f body="$BODY" >/dev/null
+          else
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          fi
+
+  notify-sentry-on-merge:
+    name: Annotate Sentry issue when merged (awaiting next EAS build)
+    if: github.event.action == 'closed' && github.event.pull_request.merged == true && startsWith(github.head_ref, 'fix/sentry-')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post merge summary on Sentry issue
+        env:
+          SENTRY_API_TOKEN: ${{ secrets.SENTRY_API_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if [ -z "$SENTRY_API_TOKEN" ]; then
+            echo "SENTRY_API_TOKEN secret not configured; skipping Sentry comment."
+            exit 0
+          fi
+          ISSUE_ID="$(printf '%s\n' "$PR_BODY" | sed -n 's/^[[:space:]]*Sentry-Issue-ID:[[:space:]]*\([A-Za-z0-9_-]*\).*/\1/p' | head -n1)"
+          if [ -z "$ISSUE_ID" ]; then
+            exit 0
+          fi
+          NOTE_PAYLOAD="$(jq -nc --arg text "Mobile autofix PR #${PR_NUMBER} merged (${PR_URL}) as commit ${MERGE_SHA}. Awaiting next EAS dev/preview build release verification before marking resolved." '{text: $text}')"
+          curl -sS -f -X POST "https://us.sentry.io/api/0/issues/${ISSUE_ID}/comments/" \
+            -H "Authorization: Bearer ${SENTRY_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d "$NOTE_PAYLOAD" >/dev/null || true
