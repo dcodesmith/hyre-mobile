@@ -24,6 +24,10 @@ type Formatter = {
 
 const formatterCache = new Map<string, Intl.NumberFormat>();
 
+function isSupportedCurrency(currency: string): currency is Currency {
+  return Object.hasOwn(LOCALE_BY_CURRENCY, currency);
+}
+
 function resolveLocale(currency: Currency, locale?: string): string {
   return locale ?? LOCALE_BY_CURRENCY[currency] ?? DEFAULT_LOCALE;
 }
@@ -62,7 +66,11 @@ export function formatCurrency(
   amount: number,
   options: FormatCurrencyOptions = {},
 ): string {
-  const currency = options.currency ?? DEFAULT_CURRENCY;
+  const requestedCurrency = options.currency;
+  const currency =
+    requestedCurrency !== undefined && isSupportedCurrency(requestedCurrency)
+      ? requestedCurrency
+      : DEFAULT_CURRENCY;
   const locale = resolveLocale(currency, options.locale);
 
   return getFormatter({
