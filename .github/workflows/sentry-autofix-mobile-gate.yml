@@ -25,10 +25,11 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          CHANGED_FILES="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          CHANGED_FILES="$(git diff --no-renames --name-only "$BASE_SHA...$HEAD_SHA")"
           FILE_COUNT="$(printf '%s\n' "$CHANGED_FILES" | grep -c . || true)"
+          ADDED_OR_MODIFIED_FILES="$(git diff --no-renames --diff-filter=AM --name-only "$BASE_SHA...$HEAD_SHA")"
           HAS_TEST="false"
-          if printf '%s\n' "$CHANGED_FILES" | grep -Eq '\.(test|spec)\.(ts|tsx|js|jsx|mjs)$'; then
+          if printf '%s\n' "$ADDED_OR_MODIFIED_FILES" | grep -Eq '(^lib/.+\.test\.mjs$|\.(test|spec)\.(ts|tsx|js|jsx|mjs)$)'; then
             HAS_TEST="true"
           fi
           echo "file_count=$FILE_COUNT" >> "$GITHUB_OUTPUT"
@@ -47,7 +48,8 @@ jobs:
             "- **Why no auto-merge:** Merging to \`main\` triggers full native EAS Android + iOS builds and Google Play / TestFlight submissions (\`.eas/workflows/preview.yml\`)." \
             "- **Changed files:** $FILE_COUNT" \
             "- **Regression test included:** \`$HAS_TEST\`")"
-          EXISTING_COMMENT_ID="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --jq '[.[] | select(.body | contains("<!-- sentry-autofix-mobile -->"))] | first | .id // empty')"
+          EXISTING_COMMENT_IDS="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --jq '[.[] | select(.body | contains("<!-- sentry-autofix-mobile -->"))] | first | .id // empty')"
+          EXISTING_COMMENT_ID="$(printf '%s\n' "$EXISTING_COMMENT_IDS" | awk 'NF { print; exit }')"
           if [ -n "$EXISTING_COMMENT_ID" ]; then
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$EXISTING_COMMENT_ID" -f body="$BODY" >/dev/null
           else
@@ -79,4 +81,4 @@ jobs:
           curl -sS -f -X POST "https://us.sentry.io/api/0/issues/${ISSUE_ID}/comments/" \
             -H "Authorization: Bearer ${SENTRY_API_TOKEN}" \
             -H "Content-Type: application/json" \
-            -d "$NOTE_PAYLOAD" >/dev/null || true
+            -d "$NOTE_PAYLOAD" >/dev/null
