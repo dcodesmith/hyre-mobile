@@ -48,7 +48,8 @@ jobs:
             "- **Why no auto-merge:** Merging to \`main\` triggers full native EAS Android + iOS builds and Google Play / TestFlight submissions (\`.eas/workflows/preview.yml\`)." \
             "- **Changed files:** $FILE_COUNT" \
             "- **Regression test included:** \`$HAS_TEST\`")"
-          EXISTING_COMMENT_ID="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --jq '[.[] | select(.body | contains("<!-- sentry-autofix-mobile -->"))] | first | .id // empty' | awk 'NF { print; exit }')"
+          EXISTING_COMMENT_IDS="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --jq '[.[] | select(.body | contains("<!-- sentry-autofix-mobile -->"))] | first | .id // empty')"
+          EXISTING_COMMENT_ID="$(printf '%s\n' "$EXISTING_COMMENT_IDS" | awk 'NF { print; exit }')"
           if [ -n "$EXISTING_COMMENT_ID" ]; then
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$EXISTING_COMMENT_ID" -f body="$BODY" >/dev/null
           else
