@@ -1,8 +1,9 @@
+import { AuthTextInput } from "@/components/auth/auth-text-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Text } from "@/components/ui/text";
-import { AuthTextInput } from "@/components/auth/auth-text-input";
-import { API_BASE_URL } from "@/constants/config";
+import { PUBLIC_WEB_ORIGIN } from "@/constants/config";
 import { pickRedirectToParam } from "@/lib/sign-in-redirect";
 import { cn } from "@/lib/utils";
 import { emailFormSchema } from "@/lib/validations/auth";
@@ -14,6 +15,7 @@ import { useCallback, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   View,
@@ -68,8 +70,14 @@ export default function LoginScreen() {
     [redirectTo, requestLoginOtp, router],
   );
 
-  const openTerms = () => Linking.openURL(`${API_BASE_URL}/terms`);
-  const openPrivacy = () => Linking.openURL(`${API_BASE_URL}/privacy`);
+  const openTerms = () => {
+    if (isSubmitting) return;
+    void Linking.openURL(`${PUBLIC_WEB_ORIGIN}/terms`);
+  };
+  const openPrivacy = () => {
+    if (isSubmitting) return;
+    void Linking.openURL(`${PUBLIC_WEB_ORIGIN}/privacy`);
+  };
 
   return (
     <SafeAreaView
@@ -152,66 +160,90 @@ export default function LoginScreen() {
             <Controller
               control={control}
               name="acceptTerms"
-              render={({ field: { onChange, value } }) => (
-                <View>
-                  <Pressable
-                    className={cn(
-                      "flex-row items-start gap-2.5",
-                      isSubmitting && "opacity-50",
-                    )}
-                    disabled={isSubmitting}
-                    onPress={() => {
-                      setApiError(null);
-                      onChange(!value);
-                    }}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: value }}
-                    accessibilityLabel="I agree to Tripdly's Terms of Service and Privacy Policy"
-                  >
-                    <Checkbox
-                      pointerEvents="none"
-                      checked={value}
-                      onCheckedChange={onChange}
-                      className={cn(
-                        "mt-0.5 rounded-[2px] shadow-none",
-                        value
-                          ? "border-neutral-900 bg-neutral-900"
-                          : "border-neutral-400 bg-white",
-                        errors.acceptTerms && "border-red-500",
-                      )}
-                      checkedClassName="border-neutral-900"
-                      indicatorClassName="bg-neutral-900"
-                    />
-                    <Text className="flex-1 text-sm text-neutral-600">
-                      I agree to Tripdly&apos;s{" "}
-                      <Text
-                        className="text-sm underline"
-                        onPress={(event) => {
-                          event.stopPropagation();
-                          openTerms();
+              render={({ field: { onChange, value } }) => {
+                const toggleAcceptTerms = () => {
+                  if (isSubmitting) return;
+                  setApiError(null);
+                  onChange(!value);
+                };
+                const onAgreementLabelPress =
+                  Platform.OS === "web" ? undefined : toggleAcceptTerms;
+
+                return (
+                  <View>
+                    <View className="flex-row items-start gap-2.5 py-1">
+                      <Checkbox
+                        id="accept-terms"
+                        nativeID="accept-terms"
+                        checked={value}
+                        disabled={isSubmitting}
+                        hitSlop={{ top: 12, bottom: 12, left: 16, right: 12 }}
+                        onCheckedChange={(checked) => {
+                          if (isSubmitting) return;
+                          setApiError(null);
+                          onChange(checked === true);
                         }}
-                      >
-                        Terms
-                      </Text>{" "}
-                      and{" "}
-                      <Text
-                        className="text-sm underline"
-                        onPress={(event) => {
-                          event.stopPropagation();
-                          openPrivacy();
-                        }}
-                      >
-                        Privacy Policy
+                        accessibilityLabel="I agree to Tripdly's Terms of Service and Privacy Policy"
+                        className={cn(
+                          "mt-0.5 rounded-[2px] shadow-none",
+                          value
+                            ? "border-neutral-900 bg-neutral-900"
+                            : "border-neutral-400 bg-white",
+                          errors.acceptTerms && "border-red-500",
+                        )}
+                        checkedClassName="border-neutral-900"
+                        indicatorClassName="bg-neutral-900"
+                        iconClassName="text-white"
+                      />
+                      <View className="flex-1 flex-row flex-wrap items-center gap-x-1">
+                        <Label
+                          htmlFor="accept-terms"
+                          disabled={isSubmitting}
+                          onPress={onAgreementLabelPress}
+                          className="font-normal text-sm leading-5 text-neutral-600"
+                        >
+                          I agree to Tripdly&apos;s
+                        </Label>
+                        <Pressable
+                          disabled={isSubmitting}
+                          onPress={openTerms}
+                          accessibilityRole="link"
+                          hitSlop={4}
+                          className={cn(isSubmitting && "opacity-50")}
+                        >
+                          <Text className="text-sm leading-5 text-neutral-600 underline">
+                            Terms
+                          </Text>
+                        </Pressable>
+                        <Label
+                          htmlFor="accept-terms"
+                          disabled={isSubmitting}
+                          onPress={onAgreementLabelPress}
+                          className="font-normal text-sm leading-5 text-neutral-600"
+                        >
+                          and
+                        </Label>
+                        <Pressable
+                          disabled={isSubmitting}
+                          onPress={openPrivacy}
+                          accessibilityRole="link"
+                          hitSlop={4}
+                          className={cn(isSubmitting && "opacity-50")}
+                        >
+                          <Text className="text-sm leading-5 text-neutral-600 underline">
+                            Privacy Policy
+                          </Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                    {errors.acceptTerms ? (
+                      <Text selectable className="mt-1 text-sm text-red-500">
+                        {errors.acceptTerms.message}
                       </Text>
-                    </Text>
-                  </Pressable>
-                  {errors.acceptTerms ? (
-                    <Text selectable className="mt-1 text-sm text-red-500">
-                      {errors.acceptTerms.message}
-                    </Text>
-                  ) : null}
-                </View>
-              )}
+                    ) : null}
+                  </View>
+                );
+              }}
             />
 
             {apiError ? (
