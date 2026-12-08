@@ -2,6 +2,13 @@ import { BookingActionDialogs } from "@/components/booking-action-dialogs";
 import { BookingActionFeedbackBanner } from "@/components/booking-action-feedback-banner";
 import { BookingChauffeurCard } from "@/components/booking-chauffeur-card";
 import { BookingDetailActions } from "@/components/booking-detail-actions";
+import {
+	DetailCard,
+	DetailCardBody,
+	DetailCardHeader,
+	DetailCardIcon,
+	DetailCardTitle,
+} from "@/components/booking-detail-card";
 import { BookingDetailHeader } from "@/components/booking-detail-header";
 import { BookingFlightCard } from "@/components/booking-flight-card";
 import { BookingLocationCard } from "@/components/booking-location-card";
@@ -29,6 +36,7 @@ import {
 	useRouter,
 } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { Plane } from "lucide-react-native";
 import { useEffect, useRef } from "react";
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -265,6 +273,20 @@ export default function BookingDetailScreen() {
 							<BookingChauffeurCard booking={booking} />
 							{booking.type === "AIRPORT_PICKUP" && booking.flight ? (
 								<BookingFlightCard flight={booking.flight} />
+							) : booking.type === "AIRPORT_PICKUP" && booking.flightNumber ? (
+								<DetailCard>
+									<DetailCardHeader>
+										<DetailCardIcon>
+											<Plane size={24} color="#111827" />
+										</DetailCardIcon>
+										<DetailCardTitle>Flight Information</DetailCardTitle>
+									</DetailCardHeader>
+									<DetailCardBody>
+										<Text selectable className="text-lg font-bold text-slate-900">
+											{booking.flightNumber}
+										</Text>
+									</DetailCardBody>
+								</DetailCard>
 							) : null}
 							<BookingPaymentSummaryCard
 								booking={booking}

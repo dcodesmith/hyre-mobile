@@ -1,4 +1,5 @@
 import dayjs from "dayjs";
+import { formatLagosDateOnly } from "./airport-pickup";
 import {
   AIRPORT_PICKUP_BOOKING_TYPE,
   type BookingType,
@@ -47,15 +48,38 @@ export function buildCarSignInRedirectPath(
   }
   redirectParams.set("bookingType", values.bookingType);
 
+  const hasDerivedAirportWindow =
+    isAirportBooking &&
+    Boolean(
+      values.pickupTime?.trim() &&
+        values.fromDate &&
+        values.toDate &&
+        values.toDate.getTime() > values.fromDate.getTime(),
+    );
+
   if (values.fromDate) {
-    redirectParams.set("from", dayjs(values.fromDate).format("YYYY-MM-DD"));
+    redirectParams.set(
+      "from",
+      hasDerivedAirportWindow
+        ? values.fromDate.toISOString()
+        : isAirportBooking
+          ? formatLagosDateOnly(values.fromDate)
+          : dayjs(values.fromDate).format("YYYY-MM-DD"),
+    );
   }
 
   if (values.toDate) {
-    redirectParams.set("to", dayjs(values.toDate).format("YYYY-MM-DD"));
+    redirectParams.set(
+      "to",
+      hasDerivedAirportWindow
+        ? values.toDate.toISOString()
+        : isAirportBooking
+          ? formatLagosDateOnly(values.toDate)
+          : dayjs(values.toDate).format("YYYY-MM-DD"),
+    );
   }
 
-  if (values.pickupTime) {
+  if (values.pickupTime && (!isAirportBooking || hasDerivedAirportWindow)) {
     redirectParams.set("pickupTime", values.pickupTime);
   }
 

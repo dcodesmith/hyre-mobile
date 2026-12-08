@@ -4,6 +4,7 @@ import { AddressAutocompleteInput } from "@/components/ui/address-autocomplete-i
 import { Checkbox } from "@/components/ui/checkbox";
 import { DatePicker } from "@/components/ui/date-picker";
 import type { CarBookingFormReturn } from "@/hooks/use-car-booking-form";
+import { formatFlightSearchInlineSuccess } from "@/lib/airport-pickup";
 import {
   AIRPORT_PICKUP_BOOKING_TYPE,
   BOOKING_TYPE_OPTIONS_MAP,
@@ -12,6 +13,7 @@ import {
 import type { CarDetail, CostBreakdownData } from "@/lib/car-detail-types";
 import { formatCurrency } from "@/lib/currency";
 import { cn } from "@/lib/utils";
+import type { ValidatedFlight } from "@/services/flights";
 import dayjs from "dayjs";
 import { ChevronDown } from "lucide-react-native";
 import type { ReactNode } from "react";
@@ -33,6 +35,8 @@ interface BookingDetailsCardProps {
   readonly requiresFullTank: boolean;
   readonly onRequiresFullTankChange: (next: boolean) => void;
   readonly flightError?: string | null;
+  readonly flightWarning?: string | null;
+  readonly validatedFlight?: ValidatedFlight | null;
   readonly isValidatingFlight?: boolean;
   readonly onDropOffAddressSelected?: (address: string) => void;
   readonly guestDetails?: ReactNode;
@@ -57,6 +61,8 @@ export function BookingDetailsCard({
   requiresFullTank,
   onRequiresFullTankChange,
   flightError,
+  flightWarning,
+  validatedFlight,
   isValidatingFlight = false,
   onDropOffAddressSelected,
   guestDetails,
@@ -202,6 +208,17 @@ export function BookingDetailsCard({
               isValidatingFlight={isValidatingFlight}
               variant="form"
             />
+            {isAirport &&
+            validatedFlight &&
+            !flightError &&
+            !isValidatingFlight ? (
+              <Text className="text-xs font-medium text-emerald-700">
+                {formatFlightSearchInlineSuccess(validatedFlight)}
+              </Text>
+            ) : null}
+            {isAirport && flightWarning && !flightError ? (
+              <Text className="text-xs text-amber-700">{flightWarning}</Text>
+            ) : null}
             <FieldError
               error={
                 errors.pickupTime?.message ??

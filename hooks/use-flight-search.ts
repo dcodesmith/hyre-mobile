@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api-client";
 import {
   type SearchFlightResponse,
   searchAirportPickupFlight,
@@ -7,6 +8,13 @@ import { useCallback } from "react";
 
 export const flightSearchQueryKey = (flightNumber: string, date: string) =>
   ["search-flight", flightNumber, date] as const;
+
+function shouldRetryFlightSearch(failureCount: number, error: unknown): boolean {
+  if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
+    return false;
+  }
+  return failureCount < 1;
+}
 
 type UseFlightSearchArgs = {
   flightNumber: string;
@@ -41,6 +49,7 @@ export function useFlightSearch({
     },
     enabled: enabled && flightNumber.length > 0 && date.length > 0,
     staleTime: 60 * 1000,
+    retry: shouldRetryFlightSearch,
   });
 }
 
@@ -67,6 +76,7 @@ export function useFetchFlightSearch() {
           };
         },
         staleTime: 60 * 1000,
+        retry: false,
       });
     },
     [queryClient],

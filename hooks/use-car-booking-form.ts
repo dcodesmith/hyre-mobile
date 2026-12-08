@@ -167,6 +167,7 @@ export function useCarBookingForm(
       setValue("to", nextTo, { shouldValidate: true });
       if (bookingType === AIRPORT_PICKUP_BOOKING_TYPE) {
         setValue("pickupTime", undefined, { shouldValidate: false });
+        setValue("pickupAddress", "", { shouldValidate: false });
       }
     },
     [bookingType, toDate, fromDateMinDate, setValue],
@@ -206,6 +207,7 @@ export function useCarBookingForm(
     (value: string) => {
       setValue("flightNumber", value, { shouldValidate: true });
       setValue("pickupTime", undefined, { shouldValidate: false });
+      setValue("pickupAddress", "", { shouldValidate: false });
     },
     [setValue],
   );

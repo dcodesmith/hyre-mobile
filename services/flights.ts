@@ -16,6 +16,8 @@ export type ValidatedFlight = {
   scheduledArrival: string;
   estimatedArrival?: string;
   actualArrival?: string;
+  arrivalTime?: string;
+  arrivalTimeSource?: "actual" | "estimated" | "scheduled";
   status?: string;
   warning?: string;
 };

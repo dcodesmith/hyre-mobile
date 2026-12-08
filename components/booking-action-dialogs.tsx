@@ -15,7 +15,10 @@ import type {
 	BookingActionController,
 	BookingActionTarget,
 } from "@/hooks/use-booking-action-controller";
-import { DAY_BOOKING_TYPE } from "@/lib/booking-types";
+import {
+	AIRPORT_PICKUP_BOOKING_TYPE,
+	DAY_BOOKING_TYPE,
+} from "@/lib/booking-types";
 import { View } from "react-native";
 
 export function BookingActionDialogs({
@@ -38,6 +41,7 @@ export function BookingActionDialogs({
 		submitBookingCancellation,
 	} = controller;
 	const isDayBooking = booking.type === DAY_BOOKING_TYPE;
+	const isAirportPickup = booking.type === AIRPORT_PICKUP_BOOKING_TYPE;
 
 	return (
 		<>
@@ -53,7 +57,9 @@ export function BookingActionDialogs({
 						<DialogDescription>
 							{isDayBooking
 								? "Edit pickup time and location details for this booking."
-								: "Edit pickup and drop-off location details for this booking."}
+								: isAirportPickup
+									? "Edit the drop-off location for this airport pickup."
+									: "Edit pickup and drop-off location details for this booking."}
 						</DialogDescription>
 					</DialogHeader>
 
@@ -78,28 +84,38 @@ export function BookingActionDialogs({
 							<Text className="text-sm font-medium text-slate-900">
 								Pickup Address
 							</Text>
-							<AddressAutocompleteInput
-								value={formValues.pickupAddress}
-								onChangeText={(value) => setFormValue("pickupAddress", value)}
-								placeholder="Enter pickup address"
-							/>
+							{isAirportPickup ? (
+								<View className="min-h-10 justify-center rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
+									<Text className="text-sm text-slate-700">
+										{formValues.pickupAddress}
+									</Text>
+								</View>
+							) : (
+								<AddressAutocompleteInput
+									value={formValues.pickupAddress}
+									onChangeText={(value) => setFormValue("pickupAddress", value)}
+									placeholder="Enter pickup address"
+								/>
+							)}
 						</View>
 
-						<View className="flex-row items-center gap-2">
-							<Checkbox
-								checked={formValues.sameLocation}
-								onCheckedChange={(checked) => {
-									const sameLocation = checked === true;
-									setFormValue("sameLocation", sameLocation);
-									if (sameLocation) setFormValue("dropOffAddress", "");
-								}}
-							/>
-							<Text className="text-sm text-slate-700">
-								Drop-off location same as pickup
-							</Text>
-						</View>
+						{isAirportPickup ? null : (
+							<View className="flex-row items-center gap-2">
+								<Checkbox
+									checked={formValues.sameLocation}
+									onCheckedChange={(checked) => {
+										const sameLocation = checked === true;
+										setFormValue("sameLocation", sameLocation);
+										if (sameLocation) setFormValue("dropOffAddress", "");
+									}}
+								/>
+								<Text className="text-sm text-slate-700">
+									Drop-off location same as pickup
+								</Text>
+							</View>
+						)}
 
-						{formValues.sameLocation ? null : (
+						{!isAirportPickup && formValues.sameLocation ? null : (
 							<View className="gap-1.5">
 								<Text className="text-sm font-medium text-slate-900">
 									Drop-off Address

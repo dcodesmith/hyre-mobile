@@ -36,7 +36,11 @@ function airportMeta(
 
 function flightDateLabel(flight: Flight) {
   const value = flight.flightDate ?? flight.scheduledArrival;
-  return value ? format(toLagosTime(value), "d MMM yyyy") : "TBD";
+  if (!value) return "TBD";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "TBD"
+    : format(toLagosTime(date), "d MMM yyyy");
 }
 
 export function BookingFlightCard({ flight }: { readonly flight: Flight }) {
@@ -141,6 +145,26 @@ export function BookingFlightCard({ flight }: { readonly flight: Flight }) {
                 </Text>
                 <Text selectable className="text-sm font-semibold text-slate-900">
                   {formatBookingTime(flight.actualArrival)}
+                </Text>
+              </View>
+            ) : null}
+            {flight.arrivalTerminal ? (
+              <View className="min-w-[45%] flex-1">
+                <Text className="text-xs font-medium uppercase text-slate-500">
+                  Terminal
+                </Text>
+                <Text selectable className="text-sm font-semibold text-slate-900">
+                  {flight.arrivalTerminal}
+                </Text>
+              </View>
+            ) : null}
+            {flight.arrivalGate ? (
+              <View className="min-w-[45%] flex-1">
+                <Text className="text-xs font-medium uppercase text-slate-500">
+                  Gate
+                </Text>
+                <Text selectable className="text-sm font-semibold text-slate-900">
+                  {flight.arrivalGate}
                 </Text>
               </View>
             ) : null}

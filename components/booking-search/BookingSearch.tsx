@@ -5,7 +5,11 @@ import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { useFetchFlightSearch } from "@/hooks/use-flight-search";
-import { normalizeFlightNumber } from "@/lib/airport-pickup";
+import {
+  formatLagosDateOnly,
+  isCompleteFlightNumber,
+  normalizeFlightNumber,
+} from "@/lib/airport-pickup";
 import {
   AIRPORT_PICKUP_BOOKING_TYPE,
   BOOKING_TYPE_OPTIONS_MAP,
@@ -173,7 +177,7 @@ export function BookingSearch({ onSearchComplete, searchId }: BookingSearchProps
       setFlightNumber(normalized);
       resetFlightValidation();
 
-      if (!normalized || !/\d/.test(normalized)) {
+      if (!normalized || !isCompleteFlightNumber(normalized)) {
         return;
       }
       if (!dateRange.from) {
@@ -185,7 +189,7 @@ export function BookingSearch({ onSearchComplete, searchId }: BookingSearchProps
 
       await validateFlightForSearch(
         normalized,
-        dayjs(dateRange.from).format("YYYY-MM-DD"),
+        formatLagosDateOnly(dateRange.from),
       );
     },
     [
@@ -205,7 +209,12 @@ export function BookingSearch({ onSearchComplete, searchId }: BookingSearchProps
       params.set("bookingType", bookingType);
 
       if (dateRange.from) {
-        params.set("from", dayjs(dateRange.from).format("YYYY-MM-DD"));
+        params.set(
+          "from",
+          bookingType === AIRPORT_PICKUP_BOOKING_TYPE
+            ? formatLagosDateOnly(dateRange.from)
+            : dayjs(dateRange.from).format("YYYY-MM-DD"),
+        );
       }
 
       if (dateRange.to) {
@@ -222,6 +231,14 @@ export function BookingSearch({ onSearchComplete, searchId }: BookingSearchProps
           );
           return;
         }
+        if (!isCompleteFlightNumber(normalizedFlight)) {
+          applyFlightValidation(
+            flightSearchValidationFromLocalMessage(
+              "Please enter a valid flight number (e.g., BA75)",
+            ),
+          );
+          return;
+        }
         if (!dateRange.from) {
           applyFlightValidation(
             flightSearchValidationFromLocalMessage(
@@ -231,7 +248,7 @@ export function BookingSearch({ onSearchComplete, searchId }: BookingSearchProps
           return;
         }
 
-        const date = dayjs(dateRange.from).format("YYYY-MM-DD");
+        const date = formatLagosDateOnly(dateRange.from);
         const ok = await runFlightSearchValidation(normalizedFlight, date);
         if (!ok) return;
 

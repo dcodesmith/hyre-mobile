@@ -91,6 +91,7 @@ export type BookingDetail = Omit<BookingSummary, "car"> & {
     phoneNumber?: string | null;
     image?: string | null;
   } | null;
+  flightNumber?: string | null;
   flight?: {
     id?: string;
     flightNumber?: string | null;
@@ -107,6 +108,8 @@ export type BookingDetail = Omit<BookingSummary, "car"> & {
     scheduledArrival?: string | null;
     estimatedArrival?: string | null;
     actualArrival?: string | null;
+    arrivalTerminal?: string | null;
+    arrivalGate?: string | null;
     delayMinutes?: number | null;
     aircraftType?: string | null;
     registration?: string | null;

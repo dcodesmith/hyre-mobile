@@ -19,6 +19,7 @@ export type CreateBookingCheckoutPayload = {
   dropOffAddress?: string;
   pickupTime: string;
   flightNumber?: string;
+  flightDate?: string;
   addonIds?: string[];
   requiresFullTank?: boolean;
   specialRequests?: string;
