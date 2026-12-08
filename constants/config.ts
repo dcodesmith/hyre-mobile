@@ -3,7 +3,7 @@ import Constants from "expo-constants";
 import { isExpoAndroid } from "@/lib/expo-platform";
 
 const DEFAULT_BASE_URL = "http://localhost:3000";
-const DEFAULT_PUBLIC_WEB_ORIGIN = "https://tripidly.com";
+const DEFAULT_PUBLIC_WEB_ORIGIN = "https://tripdly.com";
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "0.0.0.0"]);
 const ANDROID_EMULATOR_HOST = "10.0.2.2";
 

@@ -1,8 +1,9 @@
+import { AuthTextInput } from "@/components/auth/auth-text-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Text } from "@/components/ui/text";
-import { AuthTextInput } from "@/components/auth/auth-text-input";
-import { API_BASE_URL } from "@/constants/config";
+import { PUBLIC_WEB_ORIGIN } from "@/constants/config";
 import { pickRedirectToParam } from "@/lib/sign-in-redirect";
 import { cn } from "@/lib/utils";
 import { emailFormSchema } from "@/lib/validations/auth";
@@ -14,6 +15,7 @@ import { useCallback, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   View,
@@ -68,8 +70,14 @@ export default function LoginScreen() {
     [redirectTo, requestLoginOtp, router],
   );
 
-  const openTerms = () => Linking.openURL(`${API_BASE_URL}/terms`);
-  const openPrivacy = () => Linking.openURL(`${API_BASE_URL}/privacy`);
+  const openTerms = () => {
+    if (isSubmitting) return;
+    void Linking.openURL(`${PUBLIC_WEB_ORIGIN}/terms`);
+  };
+  const openPrivacy = () => {
+    if (isSubmitting) return;
+    void Linking.openURL(`${PUBLIC_WEB_ORIGIN}/privacy`);
+  };
 
   return (
     <SafeAreaView
@@ -153,23 +161,23 @@ export default function LoginScreen() {
               control={control}
               name="acceptTerms"
               render={({ field: { onChange, value } }) => {
-                const acceptTerms = () => {
+                const toggleAcceptTerms = () => {
                   if (isSubmitting) return;
                   setApiError(null);
                   onChange(!value);
                 };
+                const onAgreementLabelPress =
+                  Platform.OS === "web" ? undefined : toggleAcceptTerms;
 
                 return (
                   <View>
-                    <View
-                      className={cn(
-                        "flex-row items-start gap-2.5",
-                        isSubmitting && "opacity-50",
-                      )}
-                    >
+                    <View className="flex-row items-start gap-2.5 py-1">
                       <Checkbox
+                        id="accept-terms"
+                        nativeID="accept-terms"
                         checked={value}
                         disabled={isSubmitting}
+                        hitSlop={{ top: 12, bottom: 12, left: 16, right: 12 }}
                         onCheckedChange={(checked) => {
                           if (isSubmitting) return;
                           setApiError(null);
@@ -187,30 +195,46 @@ export default function LoginScreen() {
                         indicatorClassName="bg-neutral-900"
                         iconClassName="text-white"
                       />
-                      <Text className="flex-1 text-sm text-neutral-600">
-                        <Text
-                          className="text-sm text-neutral-600"
-                          onPress={acceptTerms}
+                      <View className="flex-1 flex-row flex-wrap items-center gap-x-1">
+                        <Label
+                          htmlFor="accept-terms"
+                          disabled={isSubmitting}
+                          onPress={onAgreementLabelPress}
+                          className="font-normal text-sm leading-5 text-neutral-600"
                         >
-                          I agree to Tripdly&apos;s{" "}
-                        </Text>
-                        <Text className="text-sm underline" onPress={openTerms}>
-                          Terms
-                        </Text>
-                        <Text
-                          className="text-sm text-neutral-600"
-                          onPress={acceptTerms}
+                          I agree to Tripdly&apos;s
+                        </Label>
+                        <Pressable
+                          disabled={isSubmitting}
+                          onPress={openTerms}
+                          accessibilityRole="link"
+                          hitSlop={4}
+                          className={cn(isSubmitting && "opacity-50")}
                         >
-                          {" "}
-                          and{" "}
-                        </Text>
-                        <Text
-                          className="text-sm underline"
+                          <Text className="text-sm leading-5 text-neutral-600 underline">
+                            Terms
+                          </Text>
+                        </Pressable>
+                        <Label
+                          htmlFor="accept-terms"
+                          disabled={isSubmitting}
+                          onPress={onAgreementLabelPress}
+                          className="font-normal text-sm leading-5 text-neutral-600"
+                        >
+                          and
+                        </Label>
+                        <Pressable
+                          disabled={isSubmitting}
                           onPress={openPrivacy}
+                          accessibilityRole="link"
+                          hitSlop={4}
+                          className={cn(isSubmitting && "opacity-50")}
                         >
-                          Privacy Policy
-                        </Text>
-                      </Text>
+                          <Text className="text-sm leading-5 text-neutral-600 underline">
+                            Privacy Policy
+                          </Text>
+                        </Pressable>
+                      </View>
                     </View>
                     {errors.acceptTerms ? (
                       <Text selectable className="mt-1 text-sm text-red-500">
