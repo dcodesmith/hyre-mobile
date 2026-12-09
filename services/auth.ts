@@ -77,20 +77,33 @@ export type VerifyOtpResponse = {
   token?: string;
 };
 
+const normalizeReferralCode = (referralCode?: string): string | undefined => {
+  const trimmed = referralCode?.trim().toUpperCase();
+  return trimmed || undefined;
+};
+
 export const requestOtp = (
   email: string,
   role: string = AUTH_DEFAULTS.role,
+  referralCode?: string,
 ) => {
+  const normalizedReferralCode = normalizeReferralCode(referralCode);
   return postJson<
     RequestOtpResponse,
-    { email: string; type: string; role: string }
-  >(API_ENDPOINTS.requestOtp, { email, type: AUTH_DEFAULTS.otpType, role });
+    { email: string; type: string; role: string; referralCode?: string }
+  >(API_ENDPOINTS.requestOtp, {
+    email,
+    type: AUTH_DEFAULTS.otpType,
+    role,
+    ...(normalizedReferralCode ? { referralCode: normalizedReferralCode } : {}),
+  });
 };
 
 export type VerifyOtpPayload = {
   email: string;
   otpCode: string;
   role?: string;
+  referralCode?: string;
 };
 
 type SessionResponse = {
@@ -139,17 +152,20 @@ export const verifyOtp = async ({
   email,
   otpCode,
   role = AUTH_DEFAULTS.role,
+  referralCode,
 }: VerifyOtpPayload): Promise<{
   token: string;
   user: UserProfile;
 }> => {
+  const normalizedReferralCode = normalizeReferralCode(referralCode);
   const response = await postJson<
     VerifyOtpResponse,
-    { email: string; otp: string; role: string }
+    { email: string; otp: string; role: string; referralCode?: string }
   >(API_ENDPOINTS.verifyOtp, {
     email,
     otp: otpCode,
     role,
+    ...(normalizedReferralCode ? { referralCode: normalizedReferralCode } : {}),
   });
 
   if (typeof response.token !== "string" || !response.token) {

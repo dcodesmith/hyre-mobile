@@ -26,6 +26,7 @@ export default function VerifyScreen() {
   const {
     isAuthenticated,
     pendingEmail,
+    pendingReferralCode,
     requestLoginOtp,
     verifyLoginOtp,
   } = useAuthModal();
@@ -107,14 +108,14 @@ export default function VerifyScreen() {
     setNotice(null);
     setIsResending(true);
     try {
-      await requestLoginOtp(email);
+      await requestLoginOtp(email, pendingReferralCode ?? undefined);
       setNotice("A new code is on its way.");
     } catch (err) {
       setFormError(getAuthErrorMessage(err));
     } finally {
       setIsResending(false);
     }
-  }, [email, requestLoginOtp]);
+  }, [email, pendingReferralCode, requestLoginOtp]);
 
   if (!email) {
     return (
