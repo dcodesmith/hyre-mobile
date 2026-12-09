@@ -17,10 +17,23 @@ export const UNBOOKABLE_FLIGHT_ERROR_CODES = new Set([
   "VALIDATION_ERROR",
 ]);
 
+export const FLIGHT_NUMBER_PATTERN =
+  /^(?:[A-Z]{2,3}|[A-Z]\d|\d[A-Z])\d{1,5}$/i;
+
 export function normalizeFlightNumber(
   value: string | null | undefined,
 ): string {
   return (value ?? "").trim().toUpperCase().replaceAll(/\s+/g, "");
+}
+
+export function isCompleteFlightNumber(
+  value: string | null | undefined,
+): boolean {
+  return FLIGHT_NUMBER_PATTERN.test(normalizeFlightNumber(value));
+}
+
+export function formatLagosDateOnly(date: Date): string {
+  return formatInTimeZone(date, LAGOS_TIMEZONE, "yyyy-MM-dd");
 }
 
 export function composeAirportPickupAddress(flight: ValidatedFlight): string {
@@ -38,6 +51,7 @@ export function composeAirportPickupAddress(flight: ValidatedFlight): string {
 
 export function getFlightArrivalTime(flight: ValidatedFlight): Date {
   const raw =
+    flight.arrivalTime ??
     flight.actualArrival ??
     flight.estimatedArrival ??
     flight.scheduledArrival;

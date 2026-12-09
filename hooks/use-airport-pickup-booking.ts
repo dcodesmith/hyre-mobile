@@ -5,20 +5,28 @@ import {
   composeAirportPickupAddress,
   deriveAirportPickupWindow,
   getFlightArrivalTime,
+  isCompleteFlightNumber,
   normalizeFlightNumber,
   type AirportTripEstimation,
 } from "@/lib/airport-pickup";
 import { AIRPORT_PICKUP_BOOKING_TYPE } from "@/lib/booking-types";
-import { getFlightSearchErrorMessage } from "@/services/flights";
+import {
+  getFlightSearchErrorMessage,
+  type ValidatedFlight,
+} from "@/services/flights";
 import dayjs from "dayjs";
 import { useCallback, useEffect, useRef, useState } from "react";
+
+const FLIGHT_SEARCH_DEBOUNCE_MS = 500;
 
 type UseAirportPickupBookingArgs = {
   booking: CarBookingFormReturn;
 };
 
 export type UseAirportPickupBookingReturn = {
+  validatedFlight: ValidatedFlight | null;
   flightError: string | null;
+  flightWarning: string | null;
   isValidatingFlight: boolean;
   isCalculatingDuration: boolean;
   hasValidatedFlight: boolean;
@@ -40,36 +48,74 @@ export function useAirportPickupBooking(
 
   const isAirport = values.bookingType === AIRPORT_PICKUP_BOOKING_TYPE;
   const flightNumber = normalizeFlightNumber(values.flightNumber);
-  const fromKey = values.fromDate
-    ? dayjs(values.fromDate).format("YYYY-MM-DD")
-    : "";
-  const hasDerivedWindow = Boolean(values.pickupTime?.trim());
+  const [debouncedFlightNumber, setDebouncedFlightNumber] =
+    useState(flightNumber);
 
-  // Freeze search date once the window is derived so overnight from/to edits
+  useEffect(() => {
+    if (!isAirport || !isCompleteFlightNumber(flightNumber)) {
+      setDebouncedFlightNumber("");
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setDebouncedFlightNumber(flightNumber);
+    }, FLIGHT_SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [isAirport, flightNumber]);
+
+  const hasValidFromDate = Boolean(
+    values.fromDate && !Number.isNaN(values.fromDate.getTime()),
+  );
+  const fromKey =
+    hasValidFromDate && values.fromDate
+      ? dayjs(values.fromDate).format("YYYY-MM-DD")
+      : "";
+  const hasDerivedWindow =
+    Boolean(values.pickupTime?.trim()) &&
+    Boolean(
+      hasValidFromDate &&
+        values.fromDate &&
+        values.toDate &&
+        !Number.isNaN(values.toDate.getTime()) &&
+        values.toDate.getTime() > values.fromDate.getTime(),
+    );
+
+  // Freeze search date once a valid window is derived so overnight from/to edits
   // don't change the query key and drop cached flight data.
   const searchDateRef = useRef("");
   if (!hasDerivedWindow && fromKey) {
     searchDateRef.current = fromKey;
   }
-  if (!flightNumber) {
+  if (!flightNumber || !fromKey) {
     searchDateRef.current = "";
   }
   const searchDate = searchDateRef.current;
 
   const flightQuery = useFlightSearch({
-    flightNumber,
+    flightNumber: debouncedFlightNumber,
     date: searchDate,
-    // Wait for digits so airline-code-only autocomplete picks don't hit the API.
-    enabled: isAirport && !hasDerivedWindow && /\d/.test(flightNumber),
+    enabled:
+      isAirport &&
+      !hasDerivedWindow &&
+      isCompleteFlightNumber(debouncedFlightNumber),
   });
 
   const { mutateAsync: fetchTripDuration, isPending: isCalculatingDuration } =
     useAirportTripDuration();
-  const validatedFlight = flightQuery.data?.flight ?? null;
+  const isFlightQueryCurrent =
+    flightNumber.length > 0 && flightNumber === debouncedFlightNumber;
+  const validatedFlight = isFlightQueryCurrent
+    ? (flightQuery.data?.flight ?? null)
+    : null;
   const autofilledFlightIdRef = useRef<string | null>(null);
+  const durationRequestIdRef = useRef(0);
   const [tripEstimation, setTripEstimation] =
     useState<AirportTripEstimation | null>(null);
   const [tripError, setTripError] = useState<string | null>(null);
+
+  useEffect(() => {
+    durationRequestIdRef.current += 1;
+  }, [flightNumber, searchDate]);
 
   useEffect(() => {
     if (!isAirport || !validatedFlight) {
@@ -84,6 +130,7 @@ export function useAirportPickupBooking(
       if (!isAirport || !flight) return;
 
       const trimmed = address.trim();
+      const requestId = ++durationRequestIdRef.current;
       if (!trimmed) {
         setTripEstimation(null);
         setTripError(null);
@@ -94,6 +141,8 @@ export function useAirportPickupBooking(
       setTripError(null);
       try {
         const duration = await fetchTripDuration(trimmed);
+        if (durationRequestIdRef.current !== requestId) return;
+
         const arrivalTime = getFlightArrivalTime(flight);
         const window = deriveAirportPickupWindow(
           arrivalTime,
@@ -110,6 +159,8 @@ export function useAirportPickupBooking(
         setValue("pickupTime", window.pickupTime, { shouldValidate: false });
         form.clearErrors("dropOffAddress");
       } catch {
+        if (durationRequestIdRef.current !== requestId) return;
+
         setTripEstimation(null);
         setTripError(
           "We couldn't calculate this trip. Check the drop-off address and try again.",
@@ -126,7 +177,12 @@ export function useAirportPickupBooking(
       autofilledFlightIdRef.current = null;
       return;
     }
-    if (autofilledFlightIdRef.current === validatedFlight.flightId) return;
+    if (
+      autofilledFlightIdRef.current === validatedFlight.flightId &&
+      values.pickupAddress.trim().length > 0
+    ) {
+      return;
+    }
 
     autofilledFlightIdRef.current = validatedFlight.flightId;
     setValue("pickupAddress", composeAirportPickupAddress(validatedFlight), {
@@ -148,15 +204,20 @@ export function useAirportPickupBooking(
     isAirport,
     validatedFlight,
     setValue,
+    values.pickupAddress,
     values.dropOffAddress,
     applyWindowForDropOff,
   ]);
 
   return {
-    flightError: flightQuery.isError
-      ? getFlightSearchErrorMessage(flightQuery.error)
-      : null,
-    isValidatingFlight: flightQuery.isFetching,
+    validatedFlight,
+    flightError:
+      isFlightQueryCurrent && flightQuery.isError
+        ? getFlightSearchErrorMessage(flightQuery.error)
+        : null,
+    flightWarning: validatedFlight?.warning ?? null,
+    isValidatingFlight:
+      isFlightQueryCurrent && flightQuery.isFetching,
     isCalculatingDuration,
     hasValidatedFlight: validatedFlight != null,
     tripEstimation,

@@ -3,14 +3,24 @@ import { format, toZonedTime } from "date-fns-tz";
 
 const LAGOS_TIMEZONE = "Africa/Lagos";
 
+function parseValidDate(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 export const toLagosTime = (value: string | Date) =>
   toZonedTime(new Date(value), LAGOS_TIMEZONE);
 
-export const formatBookingDate = (value: string | null | undefined) =>
-  value ? format(toLagosTime(value), "PPP") : "TBD";
+export const formatBookingDate = (value: string | null | undefined) => {
+  const date = parseValidDate(value);
+  return date ? format(toLagosTime(date), "PPP") : "TBD";
+};
 
-export const formatBookingTime = (value: string | null | undefined) =>
-  value ? format(toLagosTime(value), "h:mm a") : "TBD";
+export const formatBookingTime = (value: string | null | undefined) => {
+  const date = parseValidDate(value);
+  return date ? format(toLagosTime(date), "h:mm a") : "TBD";
+};
 
 type StatusPill = {
   readonly container: string;

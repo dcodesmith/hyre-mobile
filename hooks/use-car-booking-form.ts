@@ -39,13 +39,19 @@ function pickFirst(value: string | string[] | undefined): string | undefined {
   return value;
 }
 
+function parseSeedDate(value: string | undefined): Date | undefined {
+  if (!value) return undefined;
+  const parsed = dayjs(value);
+  return parsed.isValid() ? parsed.toDate() : undefined;
+}
+
 function toInitialValues(seed: CarBookingFormSeed): CarBookingFormValues {
   const bookingType = (seed.bookingType as BookingType) || DAY_BOOKING_TYPE;
   const isAirport = bookingType === AIRPORT_PICKUP_BOOKING_TYPE;
   return {
     bookingType,
-    from: seed.from ? dayjs(seed.from).toDate() : undefined,
-    to: seed.to ? dayjs(seed.to).toDate() : undefined,
+    from: parseSeedDate(seed.from),
+    to: parseSeedDate(seed.to),
     pickupTime: seed.pickupTime,
     flightNumber: seed.flightNumber,
     pickupAddress: pickFirst(seed.pickupAddress) ?? "",
@@ -167,6 +173,7 @@ export function useCarBookingForm(
       setValue("to", nextTo, { shouldValidate: true });
       if (bookingType === AIRPORT_PICKUP_BOOKING_TYPE) {
         setValue("pickupTime", undefined, { shouldValidate: false });
+        setValue("pickupAddress", "", { shouldValidate: false });
       }
     },
     [bookingType, toDate, fromDateMinDate, setValue],
@@ -206,6 +213,7 @@ export function useCarBookingForm(
     (value: string) => {
       setValue("flightNumber", value, { shouldValidate: true });
       setValue("pickupTime", undefined, { shouldValidate: false });
+      setValue("pickupAddress", "", { shouldValidate: false });
     },
     [setValue],
   );

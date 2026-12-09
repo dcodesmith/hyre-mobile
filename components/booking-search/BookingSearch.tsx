@@ -5,7 +5,10 @@ import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { useFetchFlightSearch } from "@/hooks/use-flight-search";
-import { normalizeFlightNumber } from "@/lib/airport-pickup";
+import {
+  isCompleteFlightNumber,
+  normalizeFlightNumber,
+} from "@/lib/airport-pickup";
 import {
   AIRPORT_PICKUP_BOOKING_TYPE,
   BOOKING_TYPE_OPTIONS_MAP,
@@ -173,7 +176,7 @@ export function BookingSearch({ onSearchComplete, searchId }: BookingSearchProps
       setFlightNumber(normalized);
       resetFlightValidation();
 
-      if (!normalized || !/\d/.test(normalized)) {
+      if (!normalized || !isCompleteFlightNumber(normalized)) {
         return;
       }
       if (!dateRange.from) {
@@ -218,6 +221,14 @@ export function BookingSearch({ onSearchComplete, searchId }: BookingSearchProps
           applyFlightValidation(
             flightSearchValidationFromLocalMessage(
               "Please enter a flight number",
+            ),
+          );
+          return;
+        }
+        if (!isCompleteFlightNumber(normalizedFlight)) {
+          applyFlightValidation(
+            flightSearchValidationFromLocalMessage(
+              "Please enter a valid flight number (e.g., BA75)",
             ),
           );
           return;

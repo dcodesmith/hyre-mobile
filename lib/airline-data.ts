@@ -116,11 +116,12 @@ export function formatSelectedFlightNumber(
   return digits ? `${iata}${digits}` : iata;
 }
 
-/** Whether the typed value looks like a partial airline code or full flight number. */
+/** Whether the typed value looks like a partial airline code, airline name, or full flight number. */
 export function shouldShowAirlineSuggestions(input: string): boolean {
   const trimmed = input.trim();
   if (trimmed.length < 2) return false;
   const isPartialCode = /^[a-zA-Z0-9]{2,3}$/.test(trimmed);
   const isFullFlightNumber = /^[a-zA-Z0-9]{2,3}\d+$/.test(trimmed);
-  return isPartialCode || isFullFlightNumber;
+  const isAirlineName = /^[a-zA-Z\s'-]{2,}$/.test(trimmed);
+  return isPartialCode || isFullFlightNumber || isAirlineName;
 }

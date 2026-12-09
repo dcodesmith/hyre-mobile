@@ -321,6 +321,8 @@ export default function CarDetailScreen() {
               requiresFullTank={requiresFullTank}
               onRequiresFullTankChange={setRequiresFullTank}
               flightError={airportPickup.flightError}
+              flightWarning={airportPickup.flightWarning}
+              validatedFlight={airportPickup.validatedFlight}
               isValidatingFlight={airportPickup.isValidatingFlight}
               onDropOffAddressSelected={(address) => {
                 airportPickup

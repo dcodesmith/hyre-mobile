@@ -1,5 +1,9 @@
 import { format, toZonedTime } from "date-fns-tz";
-import { DAY_BOOKING_TYPE, type BookingType } from "./booking-types";
+import {
+	AIRPORT_PICKUP_BOOKING_TYPE,
+	DAY_BOOKING_TYPE,
+	type BookingType,
+} from "./booking-types";
 import type { UpdateBookingPayload } from "../services/bookings";
 
 const LAGOS_TIMEZONE = "Africa/Lagos";
@@ -96,7 +100,10 @@ export function formatBookingListTime(value: string) {
 export function createBookingActionFormValues(
 	booking: EditableBooking,
 ): BookingActionFormValues {
-	const sameLocation = booking.pickupLocation === booking.returnLocation;
+	const sameLocation =
+		booking.type === AIRPORT_PICKUP_BOOKING_TYPE
+			? false
+			: booking.pickupLocation === booking.returnLocation;
 	return {
 		pickupTime: formatLagosDate(booking.startDate, "h:mm a", ""),
 		pickupAddress: booking.pickupLocation,
@@ -111,11 +118,13 @@ export function buildBookingUpdatePayload(
 ): { payload: UpdateBookingPayload } | { error: string } {
 	const pickupAddress = values.pickupAddress.trim();
 	const dropOffAddress = values.dropOffAddress.trim();
+	const sameLocation =
+		bookingType === AIRPORT_PICKUP_BOOKING_TYPE ? false : values.sameLocation;
 
 	if (!pickupAddress) {
 		return { error: "Pickup address is required." };
 	}
-	if (!values.sameLocation && !dropOffAddress) {
+	if (!sameLocation && !dropOffAddress) {
 		return {
 			error: "Drop-off address is required when locations differ.",
 		};
@@ -127,8 +136,8 @@ export function buildBookingUpdatePayload(
 				? { pickupTime: values.pickupTime }
 				: {}),
 			pickupAddress,
-			sameLocation: values.sameLocation,
-			...(values.sameLocation ? {} : { dropOffAddress }),
+			sameLocation,
+			...(sameLocation ? {} : { dropOffAddress }),
 		},
 	};
 }

@@ -59,6 +59,7 @@ export function guestBookingAsDetail(
       images: booking.car.images.map((url) => ({ url })),
     },
     chauffeur: booking.chauffeur,
+    flightNumber: booking.flightNumber,
     flight: null,
     legs: booking.legs.map((leg) => ({
       id: leg.id,

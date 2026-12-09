@@ -6,6 +6,11 @@ import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  AIRPORT_PICKUP_BUFFER_MINUTES,
+  formatLagosDateOnly,
+  normalizeFlightNumber,
+} from "@/lib/airport-pickup";
+import {
   type BookingCheckoutAttempt,
   getBookingCheckoutAttempt,
 } from "@/lib/booking-checkout-attempt";
@@ -115,7 +120,11 @@ function buildCheckoutPayload(
   }
 
   if (isAirport && booking.flightNumber) {
-    payload.flightNumber = booking.flightNumber.toUpperCase();
+    payload.flightNumber = normalizeFlightNumber(booking.flightNumber);
+    const derivedFlightTime = new Date(
+      window.startDate.getTime() - AIRPORT_PICKUP_BUFFER_MINUTES * 60 * 1000,
+    );
+    payload.flightDate = formatLagosDateOnly(derivedFlightTime);
   }
 
   if (args.guest) {
