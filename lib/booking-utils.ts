@@ -8,33 +8,104 @@ import {
   NIGHT_BOOKING_TYPE,
 } from "./booking-types";
 
-function hasPassedCutoff(now: Date, cutoffHour: number): boolean {
-  if (now.getHours() > cutoffHour) {
+// Africa/Lagos observes WAT (UTC+1) year-round with no DST.
+const LAGOS_UTC_OFFSET_MS = 60 * 60 * 1000;
+const MS_PER_HOUR = 60 * 60 * 1000;
+const MS_PER_DAY = 24 * MS_PER_HOUR;
+
+function getLagosParts(date: Date) {
+  const lagos = new Date(date.getTime() + LAGOS_UTC_OFFSET_MS);
+  return {
+    year: lagos.getUTCFullYear(),
+    month: lagos.getUTCMonth(),
+    day: lagos.getUTCDate(),
+    hour: lagos.getUTCHours(),
+    minute: lagos.getUTCMinutes(),
+  };
+}
+
+function lagosDateAt(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute = 0,
+): Date {
+  return new Date(
+    Date.UTC(year, month, day, hour, minute, 0, 0) - LAGOS_UTC_OFFSET_MS,
+  );
+}
+
+function calendarDayDiff(start: Date, end: Date): number {
+  const startUtc = Date.UTC(
+    start.getFullYear(),
+    start.getMonth(),
+    start.getDate(),
+  );
+  const endUtc = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+  return Math.round((endUtc - startUtc) / MS_PER_DAY);
+}
+
+/** Converts a UTC instant (e.g. API `booking.startDate`) to a local calendar-day Date matching Africa/Lagos. */
+export function toLagosCalendarDate(date: Date): Date {
+  if (Number.isNaN(date.getTime())) {
+    return date;
+  }
+  const { year, month, day } = getLagosParts(date);
+  return new Date(year, month, day);
+}
+
+/** Checks whether a Lagos pickup hour on `selectedDate` (calendar day) has passed relative to `now` in Africa/Lagos. */
+export function hasTimePassed(
+  selectedDate: Date,
+  hour: number,
+  now: Date = new Date(),
+): boolean {
+  const lagosNow = getLagosParts(now);
+  const selectedDay = Date.UTC(
+    selectedDate.getFullYear(),
+    selectedDate.getMonth(),
+    selectedDate.getDate(),
+  );
+  const todayInLagos = Date.UTC(lagosNow.year, lagosNow.month, lagosNow.day);
+
+  if (Number.isNaN(selectedDay) || selectedDay > todayInLagos) {
+    return false;
+  }
+  if (selectedDay < todayInLagos) {
     return true;
   }
-  return now.getHours() === cutoffHour && now.getMinutes() > 0;
+  return lagosNow.hour >= hour;
+}
+
+function hasPassedCutoff(
+  lagos: { hour: number; minute: number },
+  cutoffHour: number,
+): boolean {
+  if (lagos.hour > cutoffHour) {
+    return true;
+  }
+  return lagos.hour === cutoffHour && lagos.minute > 0;
 }
 
 /**
- * Calculates the minimum selectable "From" date based on booking type windows.
- * - DAY: same-day bookings allowed until 11:00 AM (inclusive), then next day
- * - FULL_DAY: same-day bookings allowed until 11:00 PM (inclusive), then next day
+ * Calculates the minimum selectable "From" date based on Africa/Lagos booking type windows.
+ * - DAY: same-day bookings allowed until 11:00 AM WAT (inclusive), then next day
+ * - FULL_DAY: same-day bookings allowed until 11:00 PM WAT (inclusive), then next day
  * - Others: same-day allowed
  */
 export function getFromDateMinDate(
   bookingType: BookingType,
   now: Date = new Date(),
 ): Date {
-  const base = dayjs(now).startOf("day");
-  if (bookingType === DAY_BOOKING_TYPE && hasPassedCutoff(now, 11)) {
-    return base.add(1, "day").toDate();
-  }
+  const lagos = getLagosParts(now);
+  const addDays =
+    (bookingType === DAY_BOOKING_TYPE && hasPassedCutoff(lagos, 11)) ||
+    (bookingType === FULL_DAY_BOOKING_TYPE && hasPassedCutoff(lagos, 23))
+      ? 1
+      : 0;
 
-  if (bookingType === FULL_DAY_BOOKING_TYPE && hasPassedCutoff(now, 23)) {
-    return base.add(1, "day").toDate();
-  }
-
-  return base.toDate();
+  return new Date(lagos.year, lagos.month, lagos.day + addDays);
 }
 
 /**
@@ -297,49 +368,67 @@ export function normalizeBookingTimeWindow(input: BookingWindowInput): {
   startDate: Date;
   endDate: Date;
 } {
-  const startDate = new Date(input.startDate);
-  const endDate = new Date(input.endDate);
-  const pickupTime =
-    input.pickupTime ?? getDefaultPickupTime(input.bookingType);
-
   if (input.bookingType === AIRPORT_PICKUP_BOOKING_TYPE) {
-    return { startDate, endDate };
+    return {
+      startDate: new Date(input.startDate),
+      endDate: new Date(input.endDate),
+    };
   }
 
+  const startYear = input.startDate.getFullYear();
+  const startMonth = input.startDate.getMonth();
+  const startDay = input.startDate.getDate();
+  const endYear = input.endDate.getFullYear();
+  const endMonth = input.endDate.getMonth();
+  const endDay = input.endDate.getDate();
+
   if (input.bookingType === NIGHT_BOOKING_TYPE) {
-    startDate.setHours(23, 0, 0, 0);
-    endDate.setHours(5, 0, 0, 0);
+    const startDate = lagosDateAt(startYear, startMonth, startDay, 23, 0);
+    let endDate = lagosDateAt(endYear, endMonth, endDay, 5, 0);
     if (endDate.getTime() <= startDate.getTime()) {
-      endDate.setDate(endDate.getDate() + 1);
+      endDate = new Date(endDate.getTime() + MS_PER_DAY);
     }
     return { startDate, endDate };
   }
 
+  const defaultTime = parsePickupTime(getDefaultPickupTime(input.bookingType));
+  const parsed =
+    (input.pickupTime ? parsePickupTime(input.pickupTime) : null) ??
+    defaultTime ?? { hours: 9, minutes: 0 };
+
   if (input.bookingType === FULL_DAY_BOOKING_TYPE) {
-    parseAndApplyPickupTime(startDate, pickupTime);
+    const startDate = lagosDateAt(
+      startYear,
+      startMonth,
+      startDay,
+      parsed.hours,
+      parsed.minutes,
+    );
     const daySpan = Math.max(
       1,
-      dayjs(endDate)
-        .startOf("day")
-        .diff(dayjs(input.startDate).startOf("day"), "day"),
+      calendarDayDiff(input.startDate, input.endDate),
     );
     return {
       startDate,
-      endDate: dayjs(startDate)
-        .add(24 * daySpan, "hour")
-        .toDate(),
+      endDate: new Date(startDate.getTime() + 24 * daySpan * MS_PER_HOUR),
     };
   }
 
-  parseAndApplyPickupTime(startDate, pickupTime);
-  const adjustedEndDate = new Date(endDate);
-  adjustedEndDate.setHours(
-    startDate.getHours() + 12,
-    startDate.getMinutes(),
-    0,
-    0,
+  const startDate = lagosDateAt(
+    startYear,
+    startMonth,
+    startDay,
+    parsed.hours,
+    parsed.minutes,
   );
-  return { startDate, endDate: adjustedEndDate };
+  const endDate = lagosDateAt(
+    endYear,
+    endMonth,
+    endDay,
+    parsed.hours + 12,
+    parsed.minutes,
+  );
+  return { startDate, endDate };
 }
 
 function getDefaultPickupTime(bookingType: BookingType): string {
@@ -353,34 +442,40 @@ function getDefaultPickupTime(bookingType: BookingType): string {
   }
 }
 
-function parseAndApplyPickupTime(date: Date, pickupTime: string): void {
-  const time24Match = /^(\d{1,2}):(\d{2})$/.exec(pickupTime);
+function parsePickupTime(
+  pickupTime: string,
+): { hours: number; minutes: number } | null {
+  const trimmed = pickupTime.trim();
+  const time24Match = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
   if (time24Match) {
     const hours = Number.parseInt(time24Match[1], 10);
     const minutes = Number.parseInt(time24Match[2], 10);
-    date.setHours(hours, minutes, 0, 0);
-    return;
+    if (hours > 23 || minutes > 59) {
+      return null;
+    }
+    return { hours, minutes };
   }
 
-  const time12Match = /^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i.exec(pickupTime);
-
+  const time12Match = /^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i.exec(trimmed);
   if (!time12Match) {
-    return;
+    return null;
   }
 
   let hours = Number.parseInt(time12Match[1], 10);
   const minutes = time12Match[2] ? Number.parseInt(time12Match[2], 10) : 0;
-  const period = time12Match[3].toUpperCase();
+  if (hours < 1 || hours > 12 || minutes > 59) {
+    return null;
+  }
 
+  const period = time12Match[3].toUpperCase();
   if (period === "PM" && hours !== 12) {
     hours += 12;
   }
-
   if (period === "AM" && hours === 12) {
     hours = 0;
   }
 
-  date.setHours(hours, minutes, 0, 0);
+  return { hours, minutes };
 }
 
 /**

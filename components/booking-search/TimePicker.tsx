@@ -9,19 +9,8 @@ import {
   View,
 } from "react-native";
 import { type BookingType, DAY_BOOKING_TYPE } from "@/lib/booking-types";
-import { getFromDateMinDate } from "@/lib/booking-utils";
+import { getFromDateMinDate, hasTimePassed } from "@/lib/booking-utils";
 import { cn } from "@/lib/utils";
-
-const hasTimePassed = (selectedDate: Date, hour: number): boolean => {
-  const now = new Date();
-  const selected = new Date(selectedDate);
-  const sameDay =
-    now.getFullYear() === selected.getFullYear() &&
-    now.getMonth() === selected.getMonth() &&
-    now.getDate() === selected.getDate();
-  if (!sameDay) return false;
-  return now.getHours() >= hour;
-};
 
 function getPickupTimes(
   date: Date | undefined,
