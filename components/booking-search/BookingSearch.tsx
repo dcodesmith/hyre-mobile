@@ -6,7 +6,6 @@ import { Text, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { useFetchFlightSearch } from "@/hooks/use-flight-search";
 import {
-  formatLagosDateOnly,
   isCompleteFlightNumber,
   normalizeFlightNumber,
 } from "@/lib/airport-pickup";
@@ -189,7 +188,7 @@ export function BookingSearch({ onSearchComplete, searchId }: BookingSearchProps
 
       await validateFlightForSearch(
         normalized,
-        formatLagosDateOnly(dateRange.from),
+        dayjs(dateRange.from).format("YYYY-MM-DD"),
       );
     },
     [
@@ -209,12 +208,7 @@ export function BookingSearch({ onSearchComplete, searchId }: BookingSearchProps
       params.set("bookingType", bookingType);
 
       if (dateRange.from) {
-        params.set(
-          "from",
-          bookingType === AIRPORT_PICKUP_BOOKING_TYPE
-            ? formatLagosDateOnly(dateRange.from)
-            : dayjs(dateRange.from).format("YYYY-MM-DD"),
-        );
+        params.set("from", dayjs(dateRange.from).format("YYYY-MM-DD"));
       }
 
       if (dateRange.to) {
@@ -248,7 +242,7 @@ export function BookingSearch({ onSearchComplete, searchId }: BookingSearchProps
           return;
         }
 
-        const date = formatLagosDateOnly(dateRange.from);
+        const date = dayjs(dateRange.from).format("YYYY-MM-DD");
         const ok = await runFlightSearchValidation(normalizedFlight, date);
         if (!ok) return;
 

@@ -1,5 +1,4 @@
 import dayjs from "dayjs";
-import { formatLagosDateOnly } from "./airport-pickup";
 import {
   AIRPORT_PICKUP_BOOKING_TYPE,
   type BookingType,
@@ -62,9 +61,7 @@ export function buildCarSignInRedirectPath(
       "from",
       hasDerivedAirportWindow
         ? values.fromDate.toISOString()
-        : isAirportBooking
-          ? formatLagosDateOnly(values.fromDate)
-          : dayjs(values.fromDate).format("YYYY-MM-DD"),
+        : dayjs(values.fromDate).format("YYYY-MM-DD"),
     );
   }
 
@@ -73,9 +70,7 @@ export function buildCarSignInRedirectPath(
       "to",
       hasDerivedAirportWindow
         ? values.toDate.toISOString()
-        : isAirportBooking
-          ? formatLagosDateOnly(values.toDate)
-          : dayjs(values.toDate).format("YYYY-MM-DD"),
+        : dayjs(values.toDate).format("YYYY-MM-DD"),
     );
   }
 

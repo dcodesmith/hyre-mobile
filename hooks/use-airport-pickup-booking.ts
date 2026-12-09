@@ -4,7 +4,6 @@ import { useFlightSearch } from "@/hooks/use-flight-search";
 import {
   composeAirportPickupAddress,
   deriveAirportPickupWindow,
-  formatLagosDateOnly,
   getFlightArrivalTime,
   isCompleteFlightNumber,
   normalizeFlightNumber,
@@ -15,6 +14,7 @@ import {
   getFlightSearchErrorMessage,
   type ValidatedFlight,
 } from "@/services/flights";
+import dayjs from "dayjs";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const FLIGHT_SEARCH_DEBOUNCE_MS = 500;
@@ -63,12 +63,20 @@ export function useAirportPickupBooking(
     return () => clearTimeout(timer);
   }, [isAirport, flightNumber]);
 
-  const fromKey = values.fromDate ? formatLagosDateOnly(values.fromDate) : "";
+  const hasValidFromDate = Boolean(
+    values.fromDate && !Number.isNaN(values.fromDate.getTime()),
+  );
+  const fromKey =
+    hasValidFromDate && values.fromDate
+      ? dayjs(values.fromDate).format("YYYY-MM-DD")
+      : "";
   const hasDerivedWindow =
     Boolean(values.pickupTime?.trim()) &&
     Boolean(
-      values.fromDate &&
+      hasValidFromDate &&
+        values.fromDate &&
         values.toDate &&
+        !Number.isNaN(values.toDate.getTime()) &&
         values.toDate.getTime() > values.fromDate.getTime(),
     );
 
@@ -94,12 +102,20 @@ export function useAirportPickupBooking(
 
   const { mutateAsync: fetchTripDuration, isPending: isCalculatingDuration } =
     useAirportTripDuration();
-  const validatedFlight = flightQuery.data?.flight ?? null;
+  const isFlightQueryCurrent =
+    flightNumber.length > 0 && flightNumber === debouncedFlightNumber;
+  const validatedFlight = isFlightQueryCurrent
+    ? (flightQuery.data?.flight ?? null)
+    : null;
   const autofilledFlightIdRef = useRef<string | null>(null);
   const durationRequestIdRef = useRef(0);
   const [tripEstimation, setTripEstimation] =
     useState<AirportTripEstimation | null>(null);
   const [tripError, setTripError] = useState<string | null>(null);
+
+  useEffect(() => {
+    durationRequestIdRef.current += 1;
+  }, [flightNumber, searchDate]);
 
   useEffect(() => {
     if (!isAirport || !validatedFlight) {
@@ -161,7 +177,12 @@ export function useAirportPickupBooking(
       autofilledFlightIdRef.current = null;
       return;
     }
-    if (autofilledFlightIdRef.current === validatedFlight.flightId) return;
+    if (
+      autofilledFlightIdRef.current === validatedFlight.flightId &&
+      values.pickupAddress.trim().length > 0
+    ) {
+      return;
+    }
 
     autofilledFlightIdRef.current = validatedFlight.flightId;
     setValue("pickupAddress", composeAirportPickupAddress(validatedFlight), {
@@ -183,17 +204,20 @@ export function useAirportPickupBooking(
     isAirport,
     validatedFlight,
     setValue,
+    values.pickupAddress,
     values.dropOffAddress,
     applyWindowForDropOff,
   ]);
 
   return {
     validatedFlight,
-    flightError: flightQuery.isError
-      ? getFlightSearchErrorMessage(flightQuery.error)
-      : null,
+    flightError:
+      isFlightQueryCurrent && flightQuery.isError
+        ? getFlightSearchErrorMessage(flightQuery.error)
+        : null,
     flightWarning: validatedFlight?.warning ?? null,
-    isValidatingFlight: flightQuery.isFetching,
+    isValidatingFlight:
+      isFlightQueryCurrent && flightQuery.isFetching,
     isCalculatingDuration,
     hasValidatedFlight: validatedFlight != null,
     tripEstimation,
