@@ -20,7 +20,6 @@ function getLagosParts(date: Date) {
     month: lagos.getUTCMonth(),
     day: lagos.getUTCDate(),
     hour: lagos.getUTCHours(),
-    minute: lagos.getUTCMinutes(),
   };
 }
 
@@ -79,19 +78,16 @@ export function hasTimePassed(
 }
 
 function hasPassedCutoff(
-  lagos: { hour: number; minute: number },
+  lagos: { hour: number },
   cutoffHour: number,
 ): boolean {
-  if (lagos.hour > cutoffHour) {
-    return true;
-  }
-  return lagos.hour === cutoffHour && lagos.minute > 0;
+  return lagos.hour >= cutoffHour;
 }
 
 /**
  * Calculates the minimum selectable "From" date based on Africa/Lagos booking type windows.
- * - DAY: same-day bookings allowed until 11:00 AM WAT (inclusive), then next day
- * - FULL_DAY: same-day bookings allowed until 11:00 PM WAT (inclusive), then next day
+ * - DAY: same-day bookings allowed before 11:00 AM WAT, then next day
+ * - FULL_DAY: same-day bookings allowed before 11:00 PM WAT, then next day
  * - Others: same-day allowed
  */
 export function getFromDateMinDate(
