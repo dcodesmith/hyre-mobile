@@ -22,6 +22,7 @@ import {
   Clipboard as ClipboardIcon,
   Clock3,
   Coins,
+  Eye,
   EyeOff,
   MessageCircle,
   Send,
@@ -88,6 +89,8 @@ export default function ReferralsScreen() {
   const { onScroll } = useTabBarVisibility();
   const referralQuery = useReferralSummary(isAuthenticated);
   const [copiedTarget, setCopiedTarget] = useState<CopiedTarget | null>(null);
+  const [hideCredits, setHideCredits] = useState(false);
+  const [showHowItWorks, setShowHowItWorks] = useState(false);
 
   const referralSummary = referralQuery.data;
   const shareLink = useMemo(() => {
@@ -228,10 +231,39 @@ export default function ReferralsScreen() {
             <Text className="text-2xl font-semibold leading-9 text-neutral-950">
               Referral Program
             </Text>
-            <Text className="text-sm font-medium text-neutral-950">
-              <Text className="text-neutral-500">New to Tripidly? </Text>
-              See how it works
-            </Text>
+            <View className="flex-row flex-wrap items-center">
+              <Text className="text-sm font-medium text-neutral-500">
+                New to Tripdly?{" "}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showHowItWorks }}
+                hitSlop={6}
+                onPress={() => setShowHowItWorks((current) => !current)}
+              >
+                <Text className="text-sm font-medium text-neutral-950 underline">
+                  See how it works
+                </Text>
+              </Pressable>
+            </View>
+            {showHowItWorks ? (
+              <View className="mt-3 gap-1.5 rounded-lg border border-neutral-200 bg-neutral-50 p-3.5">
+                <Text className="text-xs font-semibold text-neutral-900">
+                  How referrals work
+                </Text>
+                <Text className="text-xs leading-5 text-neutral-600">
+                  1. Share your referral code or link with friends.
+                </Text>
+                <Text className="text-xs leading-5 text-neutral-600">
+                  2. They sign up with your code and complete their first
+                  booking.
+                </Text>
+                <Text className="text-xs leading-5 text-neutral-600">
+                  3. Earn booking credits automatically when their trip is
+                  completed.
+                </Text>
+              </View>
+            ) : null}
           </View>
 
           {referralSummary.programEnabled ? null : (
@@ -262,14 +294,31 @@ export default function ReferralsScreen() {
                     Available Credits
                   </Text>
                   <Text
-                    selectable
+                    selectable={!hideCredits}
                     className="mt-1 text-3xl font-semibold leading-9 text-white"
                   >
-                    {formatRateAmount(referralSummary.stats.availableCredits)}
+                    {hideCredits
+                      ? "••••••"
+                      : formatRateAmount(referralSummary.stats.availableCredits)}
                   </Text>
                   <View className="mt-auto flex-row items-end justify-between">
                     <Coins size={74} color="#4B5563" strokeWidth={1.5} />
-                    <EyeOff size={18} color="#FFFFFF" strokeWidth={2} />
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        hideCredits
+                          ? "Show available credits"
+                          : "Hide available credits"
+                      }
+                      hitSlop={8}
+                      onPress={() => setHideCredits((current) => !current)}
+                    >
+                      {hideCredits ? (
+                        <Eye size={18} color="#FFFFFF" strokeWidth={2} />
+                      ) : (
+                        <EyeOff size={18} color="#FFFFFF" strokeWidth={2} />
+                      )}
+                    </Pressable>
                   </View>
                 </View>
 
