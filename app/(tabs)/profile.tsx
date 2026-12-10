@@ -81,6 +81,7 @@ function ProfileContent() {
 		city: false,
 		name: false,
 	});
+	const savingProfileRef = useRef(false);
 	const savingMarketingConsentRef = useRef(false);
 	const [name, setName] = useState(user?.name ?? "");
 	const [city, setCity] = useState(user?.city ?? "");
@@ -122,6 +123,8 @@ function ProfileContent() {
 	};
 
 	const saveProfile = async () => {
+		if (savingProfileRef.current || savingMarketingConsentRef.current) return;
+		savingProfileRef.current = true;
 		setIsSaving(true);
 		try {
 			const profile = await updateCurrentUser({
@@ -142,12 +145,13 @@ function ProfileContent() {
 		} catch (error) {
 			Alert.alert("Could not save changes", getAuthErrorMessage(error));
 		} finally {
+			savingProfileRef.current = false;
 			setIsSaving(false);
 		}
 	};
 
 	const handleMarketingConsentChange = async (nextValue: boolean) => {
-		if (savingMarketingConsentRef.current) return;
+		if (savingProfileRef.current || savingMarketingConsentRef.current) return;
 		const previousValue = marketingConsent;
 		savingMarketingConsentRef.current = true;
 		setIsSavingMarketingConsent(true);
@@ -296,7 +300,7 @@ function ProfileContent() {
 								<View className="mt-6 w-[152px]">
 									<Button
 										className="h-12 w-full rounded-md bg-neutral-900"
-										disabled={isSaving}
+										disabled={isSaving || isSavingMarketingConsent}
 										onPress={() => void saveProfile()}
 									>
 										<Text className="text-sm font-medium text-white">
@@ -326,7 +330,7 @@ function ProfileContent() {
 										</Text>
 									</View>
 									<ProfileSwitch
-										disabled={isSavingMarketingConsent}
+										disabled={isSaving || isSavingMarketingConsent}
 										value={marketingConsent}
 										onValueChange={(value) => {
 											void handleMarketingConsentChange(value);
