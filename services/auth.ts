@@ -59,9 +59,8 @@ export type UserProfile = Pick<
 > &
   CurrentUserProfile;
 
-export type UpdateCurrentUserPayload = Pick<
-  CurrentUserProfile,
-  "name" | "city" | "address" | "marketingConsent"
+export type UpdateCurrentUserPayload = Partial<
+  Pick<CurrentUserProfile, "name" | "city" | "address" | "marketingConsent">
 >;
 
 export type PhoneVerificationResponse = {

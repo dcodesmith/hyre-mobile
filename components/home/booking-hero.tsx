@@ -1,9 +1,11 @@
 import { BookingSearch } from "@/components/booking-search";
 import { useCarCategories } from "@/hooks/use-car-categories";
 import type { PublicCar } from "@/lib/car-types";
+import { buildCategorySearchQuery } from "@/lib/category-search-query";
 import { buildHomeCarSections } from "@/lib/home-car-sections";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
+import { useRouter } from "expo-router";
 import { Fingerprint, ShieldCheck } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -117,6 +119,7 @@ function LoadingVehicleSectionSkeleton() {
 }
 
 function BookingHero() {
+  const router = useRouter();
   const { data, isPending, refetch, isRefetching } = useCarCategories();
   let carouselContent: ReactNode;
   if (data) {
@@ -232,20 +235,27 @@ function BookingHero() {
             contentContainerStyle={{ gap: 8 }}
             className="-mx-4 px-4 mb-6"
           >
-            {data.categories.map((category) => (
-              <Pressable
-                key={category.name}
-                className="shrink-0 flex-row items-center justify-center rounded-full border border-gray-300 bg-white px-3"
-                style={styles.pillPressable}
-              >
-                <Text
-                  className="whitespace-nowrap text-gray-700"
-                  style={styles.pill}
+            {data.categories.map((category) => {
+              const query = buildCategorySearchQuery(category);
+              return (
+                <Pressable
+                  key={category.name}
+                  accessibilityRole="button"
+                  onPress={() =>
+                    router.push(query ? `/search?${query}` : "/search")
+                  }
+                  className="shrink-0 flex-row items-center justify-center rounded-full border border-gray-300 bg-white px-3"
+                  style={styles.pillPressable}
                 >
-                  {category.title} ({category.cars.length})
-                </Text>
-              </Pressable>
-            ))}
+                  <Text
+                    className="whitespace-nowrap text-gray-700"
+                    style={styles.pill}
+                  >
+                    {category.title} ({category.cars.length})
+                  </Text>
+                </Pressable>
+              );
+            })}
           </ScrollView>
         ) : null}
 

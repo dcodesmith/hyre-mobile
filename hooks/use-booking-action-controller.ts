@@ -80,7 +80,26 @@ export function useBookingActionController(
 	) => {
 		setState((current) => ({
 			...current,
+			feedback: current.feedback?.type === "error" ? null : current.feedback,
 			formValues: { ...current.formValues, [key]: value },
+		}));
+	};
+
+	const setModifyDialogOpen = (open: boolean) => {
+		setState((current) => ({
+			...current,
+			isModifyDialogOpen: open,
+			feedback:
+				open || current.feedback?.type === "error" ? null : current.feedback,
+		}));
+	};
+
+	const setCancelDialogOpen = (open: boolean) => {
+		setState((current) => ({
+			...current,
+			isCancelDialogOpen: open,
+			feedback:
+				open || current.feedback?.type === "error" ? null : current.feedback,
 		}));
 	};
 
@@ -106,6 +125,7 @@ export function useBookingActionController(
 			return;
 		}
 
+		patchState({ feedback: null });
 		try {
 			await updateBooking(result.payload);
 			patchState({
@@ -130,6 +150,7 @@ export function useBookingActionController(
 
 	const submitBookingCancellation = async () => {
 		if (!booking) return;
+		patchState({ feedback: null });
 		try {
 			await cancelBooking();
 			patchState({
@@ -161,10 +182,8 @@ export function useBookingActionController(
 		formValues: state.formValues,
 		isModifyDialogOpen: state.isModifyDialogOpen,
 		isCancelDialogOpen: state.isCancelDialogOpen,
-		setModifyDialogOpen: (open: boolean) =>
-			patchState({ isModifyDialogOpen: open }),
-		setCancelDialogOpen: (open: boolean) =>
-			patchState({ isCancelDialogOpen: open }),
+		setModifyDialogOpen,
+		setCancelDialogOpen,
 		setFormValue,
 		openModifyDialog,
 		openCancelDialog,

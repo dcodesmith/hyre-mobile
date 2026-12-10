@@ -47,7 +47,7 @@ export default {
       },
     },
     ios: {
-      supportsTablet: true,
+      supportsTablet: false,
       bundleIdentifier: "com.tripdly.app",
       icon: {
         light: "./assets/images/icon.png",
@@ -104,7 +104,12 @@ export default {
           },
         },
       ],
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          faceIDPermission: false,
+        },
+      ],
       [
         "expo-notifications",
         {

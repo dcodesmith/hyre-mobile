@@ -1,3 +1,4 @@
+import { BookingActionFeedbackBanner } from "@/components/booking-action-feedback-banner";
 import { TimePicker } from "@/components/booking-search/TimePicker";
 import { AddressAutocompleteInput } from "@/components/ui/address-autocomplete-input";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ export function BookingActionDialogs({
 	controller: BookingActionController;
 }>) {
 	const {
+		feedback,
 		formValues,
 		isModifyDialogOpen,
 		isCancelDialogOpen,
@@ -41,6 +43,7 @@ export function BookingActionDialogs({
 		submitBookingUpdate,
 		submitBookingCancellation,
 	} = controller;
+	const dialogError = feedback?.type === "error" ? feedback : null;
 	const isDayBooking = booking.type === DAY_BOOKING_TYPE;
 	const isAirportPickup = booking.type === AIRPORT_PICKUP_BOOKING_TYPE;
 
@@ -132,6 +135,10 @@ export function BookingActionDialogs({
 						)}
 					</View>
 
+					{dialogError ? (
+						<BookingActionFeedbackBanner feedback={dialogError} />
+					) : null}
+
 					<DialogFooter>
 						<Button
 							variant="outline"
@@ -173,6 +180,10 @@ export function BookingActionDialogs({
 								A refund will be processed automatically.
 							</Text>
 						</View>
+					) : null}
+
+					{dialogError ? (
+						<BookingActionFeedbackBanner feedback={dialogError} />
 					) : null}
 
 					<DialogFooter>

@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, Text as FieldText, View } from "react-native";
+import {
+	Alert,
+	Linking,
+	Pressable,
+	ScrollView,
+	Text as FieldText,
+	View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
 	DetailCard,
@@ -19,6 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
+import { PUBLIC_WEB_ORIGIN } from "@/constants/config";
 import { useAuth } from "@/hooks/use-auth";
 import { useBookingPhoneVerification } from "@/hooks/use-booking-phone-verification";
 import {
@@ -71,15 +79,20 @@ function ProfileContent() {
 	const edited = useRef({
 		address: false,
 		city: false,
-		marketingConsent: false,
 		name: false,
 	});
+	const savingMarketingConsentRef = useRef(false);
 	const [name, setName] = useState(user?.name ?? "");
 	const [city, setCity] = useState(user?.city ?? "");
 	const [address, setAddress] = useState(user?.address ?? "");
 	const [marketingConsent, setMarketingConsent] = useState(
 		user?.marketingConsent ?? false,
 	);
+	const [isSavingMarketingConsent, setIsSavingMarketingConsent] =
+		useState(false);
+	const [marketingConsentError, setMarketingConsentError] = useState<
+		string | null
+	>(null);
 	const [isSaving, setIsSaving] = useState(false);
 	const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 	const [isDeleting, setIsDeleting] = useState(false);
@@ -95,10 +108,18 @@ function ProfileContent() {
 		if (!edited.current.name) setName(user?.name ?? "");
 		if (!edited.current.city) setCity(user?.city ?? "");
 		if (!edited.current.address) setAddress(user?.address ?? "");
-		if (!edited.current.marketingConsent) {
+		if (!savingMarketingConsentRef.current) {
 			setMarketingConsent(user?.marketingConsent ?? false);
 		}
 	}, [user]);
+
+	const openExternalLink = async (url: string) => {
+		try {
+			await Linking.openURL(url);
+		} catch {
+			Alert.alert("Unable to open link", "Please try again later.");
+		}
+	};
 
 	const saveProfile = async () => {
 		setIsSaving(true);
@@ -107,24 +128,46 @@ function ProfileContent() {
 				name: emptyToNull(name),
 				city: emptyToNull(city),
 				address: emptyToNull(address),
-				marketingConsent,
 			});
 			edited.current = {
 				address: false,
 				city: false,
-				marketingConsent: false,
 				name: false,
 			};
 			setName(profile.name ?? "");
 			setCity(profile.city ?? "");
 			setAddress(profile.address ?? "");
-			setMarketingConsent(profile.marketingConsent);
 			await refreshUser();
 			Alert.alert("Profile updated", "Your changes have been saved.");
 		} catch (error) {
 			Alert.alert("Could not save changes", getAuthErrorMessage(error));
 		} finally {
 			setIsSaving(false);
+		}
+	};
+
+	const handleMarketingConsentChange = async (nextValue: boolean) => {
+		if (savingMarketingConsentRef.current) return;
+		const previousValue = marketingConsent;
+		savingMarketingConsentRef.current = true;
+		setIsSavingMarketingConsent(true);
+		setMarketingConsentError(null);
+		setMarketingConsent(nextValue);
+
+		let persistedValue: boolean | null = null;
+		try {
+			const profile = await updateCurrentUser({ marketingConsent: nextValue });
+			persistedValue = profile.marketingConsent;
+			setMarketingConsent(profile.marketingConsent);
+			await refreshUser();
+		} catch (error) {
+			if (persistedValue === null) {
+				setMarketingConsent(previousValue);
+				setMarketingConsentError(getAuthErrorMessage(error));
+			}
+		} finally {
+			savingMarketingConsentRef.current = false;
+			setIsSavingMarketingConsent(false);
 		}
 	};
 
@@ -283,21 +326,72 @@ function ProfileContent() {
 										</Text>
 									</View>
 									<ProfileSwitch
-										disabled={isSaving}
+										disabled={isSavingMarketingConsent}
 										value={marketingConsent}
 										onValueChange={(value) => {
-											edited.current.marketingConsent = true;
-											setMarketingConsent(value);
+											void handleMarketingConsentChange(value);
 										}}
 									/>
 								</View>
 
+								{marketingConsentError ? (
+									<Text
+										accessibilityRole="alert"
+										className="mt-2 font-geist text-sm leading-5 text-red-600"
+									>
+										{marketingConsentError}
+									</Text>
+								) : null}
+
 								<View className="mt-3 h-px bg-[#E5E7EB]" />
+
+								<View className="mt-6 gap-3">
+									<Text className="font-geist-semibold text-sm leading-5 text-[#111827]">
+										Legal &amp; Support
+									</Text>
+									<View className="gap-2">
+										<Pressable
+											accessibilityRole="link"
+											className="self-start py-1"
+											onPress={() =>
+												void openExternalLink(`${PUBLIC_WEB_ORIGIN}/privacy`)
+											}
+										>
+											<Text className="font-geist text-sm leading-5 text-[#111827] underline">
+												Privacy Policy
+											</Text>
+										</Pressable>
+										<Pressable
+											accessibilityRole="link"
+											className="self-start py-1"
+											onPress={() =>
+												void openExternalLink(`${PUBLIC_WEB_ORIGIN}/terms`)
+											}
+										>
+											<Text className="font-geist text-sm leading-5 text-[#111827] underline">
+												Terms of Service
+											</Text>
+										</Pressable>
+										<Pressable
+											accessibilityRole="link"
+											className="self-start py-1"
+											onPress={() =>
+												void openExternalLink("mailto:support@tripdly.com")
+											}
+										>
+											<Text className="font-geist text-sm leading-5 text-[#111827] underline">
+												Contact Support (support@tripdly.com)
+											</Text>
+										</Pressable>
+									</View>
+								</View>
+
+								<View className="mt-6 h-px bg-[#E5E7EB]" />
 
 								<View className="mt-8 gap-5">
 									<View className="gap-1">
 										<Text className="font-geist-semibold text-sm leading-5 text-[#111827]">
-											Delete Tripidly Account?
+											Delete Tripdly Account?
 										</Text>
 										<Text className="font-geist text-sm leading-5 text-[#4B5563]">
 											Once you delete your account, there is no going back. Your
