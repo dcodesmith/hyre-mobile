@@ -19,6 +19,7 @@ import {
 	AIRPORT_PICKUP_BOOKING_TYPE,
 	DAY_BOOKING_TYPE,
 } from "@/lib/booking-types";
+import { toLagosCalendarDate } from "@/lib/booking-utils";
 import { View } from "react-native";
 
 export function BookingActionDialogs({
@@ -70,7 +71,7 @@ export function BookingActionDialogs({
 									Pickup Time
 								</Text>
 								<TimePicker
-									date={new Date(booking.startDate)}
+									date={toLagosCalendarDate(new Date(booking.startDate))}
 									value={formValues.pickupTime}
 									onValueChange={(value) => setFormValue("pickupTime", value)}
 									bookingType={booking.type}
