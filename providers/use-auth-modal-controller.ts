@@ -329,7 +329,6 @@ export function useAuthModalController() {
   const openLoginModal = useCallback(() => {
     resetEmailForm({ email: "" });
     resetOtpForm({ otpCode: "" });
-    setPendingReferralCode(null);
     setEmailError(null);
     setOtpError(null);
     setIsOtpModalVisible(false);
@@ -341,7 +340,6 @@ export function useAuthModalController() {
     setIsEmailModalVisible,
     setIsOtpModalVisible,
     setOtpError,
-    setPendingReferralCode,
   ]);
 
   const requestLoginOtp = useCallback(
