@@ -53,7 +53,7 @@ export default function LoginScreen() {
       setApiError(null);
       setIsSubmitting(true);
       try {
-        await requestLoginOtp(data.email);
+        await requestLoginOtp(data.email, data.referralCode);
         router.push({
           pathname: "/login/verify",
           params: {

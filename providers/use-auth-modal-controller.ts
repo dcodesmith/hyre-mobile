@@ -77,6 +77,7 @@ export function useAuthModalController() {
     isEmailModalVisible,
     isOtpModalVisible,
     pendingEmail,
+    pendingReferralCode,
     isRequestingOtp,
     isVerifyingOtp,
     emailError,
@@ -124,6 +125,13 @@ export function useAuthModalController() {
   const setPendingEmail = useCallback(
     (email: string | null) => {
       patchUiState({ pendingEmail: email });
+    },
+    [patchUiState],
+  );
+
+  const setPendingReferralCode = useCallback(
+    (referralCode: string | null) => {
+      patchUiState({ pendingReferralCode: referralCode });
     },
     [patchUiState],
   );
@@ -211,6 +219,7 @@ export function useAuthModalController() {
     setUser(null);
     setEnablePushRegistrationLogs(false);
     setPendingEmail(null);
+    setPendingReferralCode(null);
     resetEmailForm({ email: "" });
     resetOtpForm({ otpCode: "" });
     setEmailError(null);
@@ -229,6 +238,7 @@ export function useAuthModalController() {
     setIsOtpModalVisible,
     setOtpError,
     setPendingEmail,
+    setPendingReferralCode,
     setUser,
   ]);
 
@@ -333,13 +343,19 @@ export function useAuthModalController() {
   ]);
 
   const requestLoginOtp = useCallback(
-    async (email: string) => {
+    async (email: string, referralCode?: string) => {
+      const normalizedReferralCode = referralCode?.trim().toUpperCase() || null;
       try {
-        const response = await requestOtp(email, AUTH_DEFAULTS.role);
+        const response = await requestOtp(
+          email,
+          AUTH_DEFAULTS.role,
+          normalizedReferralCode ?? undefined,
+        );
         if (!response.success) {
           throw new Error("Unable to send a verification code right now.");
         }
         setPendingEmail(email);
+        setPendingReferralCode(normalizedReferralCode);
       } catch (error) {
         reportHandledException(error, {
           area: "auth",
@@ -348,7 +364,7 @@ export function useAuthModalController() {
         throw error;
       }
     },
-    [setPendingEmail],
+    [setPendingEmail, setPendingReferralCode],
   );
 
   const handleRequestOtp = useCallback(
@@ -394,6 +410,7 @@ export function useAuthModalController() {
       setAuthToken(token);
       setUser(profile);
       setPendingEmail(null);
+      setPendingReferralCode(null);
       resetEmailForm({ email: "" });
       resetOtpForm({ otpCode: "" });
       setEmailError(null);
@@ -412,6 +429,7 @@ export function useAuthModalController() {
       setIsOtpModalVisible,
       setOtpError,
       setPendingEmail,
+      setPendingReferralCode,
       setUser,
     ],
   );
@@ -431,6 +449,7 @@ export function useAuthModalController() {
           email: pendingEmail,
           otpCode,
           role: AUTH_DEFAULTS.role,
+          ...(pendingReferralCode ? { referralCode: pendingReferralCode } : {}),
         });
         await completeLogin(session.token, session.user);
         const navigation = postLoginContinuation({
@@ -448,7 +467,7 @@ export function useAuthModalController() {
         throw error;
       }
     },
-    [completeLogin, pendingEmail, router],
+    [completeLogin, pendingEmail, pendingReferralCode, router],
   );
 
   const verifyLoginOtp = useCallback(
@@ -576,11 +595,11 @@ export function useAuthModalController() {
     }
 
     try {
-      await requestLoginOtp(pendingEmail);
+      await requestLoginOtp(pendingEmail, pendingReferralCode ?? undefined);
     } catch (error) {
       setOtpError(getAuthErrorMessage(error, "Unable to resend code."));
     }
-  }, [pendingEmail, requestLoginOtp, setOtpError]);
+  }, [pendingEmail, pendingReferralCode, requestLoginOtp, setOtpError]);
 
   const handleEmailInputChange = useCallback(
     (text: string, onChange: (value: string) => void) => {
@@ -644,6 +663,7 @@ export function useAuthModalController() {
       user,
       authToken,
       pendingEmail,
+      pendingReferralCode,
     }),
     [
       openLoginModal,
@@ -655,6 +675,7 @@ export function useAuthModalController() {
       authToken,
       user,
       pendingEmail,
+      pendingReferralCode,
     ],
   );
 

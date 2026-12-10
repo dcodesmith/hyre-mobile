@@ -4,6 +4,7 @@ export type AuthModalUiState = {
   isEmailModalVisible: boolean;
   isOtpModalVisible: boolean;
   pendingEmail: string | null;
+  pendingReferralCode: string | null;
   isRequestingOtp: boolean;
   isVerifyingOtp: boolean;
   emailError: string | null;
@@ -22,6 +23,7 @@ export const initialAuthModalUiState: AuthModalUiState = {
   isEmailModalVisible: false,
   isOtpModalVisible: false,
   pendingEmail: null,
+  pendingReferralCode: null,
   isRequestingOtp: false,
   isVerifyingOtp: false,
   emailError: null,
